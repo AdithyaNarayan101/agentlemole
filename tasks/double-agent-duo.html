@@ -776,7 +776,7 @@ async function playRound() {
   const c = chips.map(x => x.c), F = (c[0] || c[1]) ? 1 : 0;
   [0, 1].forEach(p => {
     const v = { ...pv(p), t: g.t, T: g.T, fs: g.fs }, x = chips[p];
-    if (roleOf(p) === 'mole') { const ev = evalChip(v, k, x.c); g.analysis[p].decisions.push({ round: t, ...ev }); logRow(p, { event: 'chip', stake: k, response: x.c ? 'fail' : 'pass', chip_choice: x.chose, your_chip: x.c, detail: 'choice; ' + ev.text, opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, ...RT(x.r) }); }
+    if (roleOf(p) === 'mole') { const heat = fairPartnerSusp(v), ev = evalChip(v, k, x.c); g.analysis[p].decisions.push({ round: t, k, heat, ...ev }); logRow(p, { event: 'chip', stake: k, response: x.c ? 'fail' : 'pass', chip_choice: x.chose, your_chip: x.c, fair: heat, detail: 'choice; ' + ev.text + '; fair = heat (partner\'s likely suspicion of you before the chip, if loyal)', opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, ...RT(x.r) }); }
     else logRow(p, { event: 'chip', stake: k, response: x.c ? 'fail' : 'pass', chip_choice: x.chose, your_chip: x.c, detail: x.chose === 'fail' ? 'loyal chose to fail' : x.c ? 'accident' : '', ...RT(x.r) });
   });
   // 2. shared: the result (rAF-locked reveal)
@@ -784,7 +784,7 @@ async function playRound() {
   const on = await guard(reveal(F, dur(500)));
   g.rounds.push({ t, k, c, F }); if (F) g.fs += k;
   V = pubView(); renderBoard({ result: F }); renderLog(); updateTop();
-  [0, 1].forEach(p => logRow(p, { event: 'outcome', stake: k, your_chip: c[p], partner_chip: c[1 - p], outcome: F ? 'fail' : 'success', ideal: roleOf(p) === 'loyal' ? idealSusp(pv(p)) : '', onset_intended: on.intended, onset_actual: on.actual, detail: 'shown on the shared screen' }));
+  [0, 1].forEach(p => logRow(p, { event: 'outcome', stake: k, your_chip: c[p], partner_chip: c[1 - p], outcome: F ? 'fail' : 'success', ideal: roleOf(p) === 'loyal' || S.bothMoles ? idealSusp(pv(p)) : '', onset_intended: on.intended, onset_actual: on.actual, detail: 'shown on the shared screen' }));
   logAnswers(A, { t, k, c, F }, ['pre']);
   const sd = g.fs >= S.target, end = sd || t >= g.T;
   const next = sd ? `Failed operations have reached <b>${g.fs}★</b>: <b>showdown!</b> Each of you now takes one last private turn.` : end ? 'That was the last operation.' + (S.probes ? ' Each of you takes one last private turn.' : '') : 'Next: private turns, one player at a time.';

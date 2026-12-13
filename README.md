@@ -3,14 +3,14 @@
 Small browser experiments for cognitive science, hosted on GitHub Pages. Each task is one self-contained HTML file. There's no build step and nothing is uploaded: data is saved as CSV downloads plus a localStorage backup.
 
 ```
-index.html            landing page (one card per task)
+index.html            landing page: Double Agent (2 player) and Inside Job (multiplayer) side by side, each with Play now (standard settings) plus small links to custom settings and, for Double Agent, pass and play
 tasks/inside-job.html Inside Job — Agents & the Mole (theory of mind in social deduction)
 tasks/double-agent.html Double Agent — two-agent trust/suspicion game (1st–3rd order ToM)
 tasks/double-agent-duo.html Double Agent for two people on one device (pass and play)
 tests/sim.py          headless simulated participant for Inside Job (Playwright)
 tests/sim_da.py       headless simulated participant for Double Agent
 tests/sim_duo.py      two simulated people share one device (privacy checks, equal turns, pause)
-analysis/             Jupyter notebooks: inside_job_analysis.ipynb, double_agent_analysis.ipynb
+analysis/             Jupyter notebooks: inside_job_analysis.ipynb, double_agent_analysis.ipynb, double_agent_duo_analysis.ipynb (pass and play)
 data/                 put participants' *_ALL.csv files in data/inside_job/ and data/double_agent/; data/example/ has simulated sessions
 NOTES.md              hypotheses, predictions, analysis plan
 ```
@@ -22,7 +22,7 @@ To run a task, open `index.html` or the task file in a browser.
 - **Double Agent (bot):** the four question checkboxes.
 - **Pass and play:** "Ask the belief questions each round".
 
-**Inside Job start options.** The task opens on an agency-style landing page with two choices, also available from the cards on `index.html`:
+**Inside Job start options.** The task opens on an agency-style landing page with two choices, also available from the Inside Job card on `index.html` (Play now = Standard, "Custom settings" = Custom):
 - **Standard mission:** the default settings: 6 players, 4 games, 10 rounds, Mole wins at 3 failed missions, 20% accidents, Mole bot fails 75%, eject vote every round, no peeks, full mission log, no withholding. Chosen by simulation to make choices informative about skill (see NOTES). Enter an Agent ID and go.
 - **Custom mission:** opens the full settings form.
 
@@ -283,7 +283,9 @@ As in the bot version: off sets the misfire rate to 0, so every failure was chos
 ### Data
 - **One paired file per game** (`doubleagent-duo_<A>_<B>_<session>_gameN.csv`), plus `_ALL.csv` and a localStorage backup.
 - **Every row has `player` (A/B/both), `participant` and `partner_id`.**
-- **`handover` rows** record how long each handover took. `game_type` is A_mole / B_mole / no_mole.
+- **`handover` rows** record how long each handover took. `game_type` is A_mole / B_mole / both_mole / no_mole.
+- **`outcome` rows** carry `ideal`, the perfect reasoner's chance that the partner is a Mole from that player's information (for Moles too when two Moles are possible). **Mole `chip` rows** carry `fair`, the heat: the partner's likely suspicion of you before the chip, if the partner is loyal.
+- Analyse with `analysis/double_agent_duo_analysis.ipynb`.
 
 ### Pause and ending
 P or ⏸ pauses, as does hiding the tab. The current round restarts from its beginning, with a handover first because both players may have seen the pause screen. **End** ends the session and saves the data.
@@ -298,7 +300,7 @@ P or ⏸ pauses, as does hiding the tab. The current round restarts from its beg
 - compute every measure below, with plots
 - save a per-participant results table as a CSV
 
-To try them on the simulated example sessions, set `IJ_DATA=../data/example/inside_job` or `DA_DATA=../data/example/double_agent` (environment variables), or edit `DATA_DIR` in the first code cell. Requirements: pandas, numpy, scipy, matplotlib, statsmodels.
+Participant IDs are read as text (leading zeros kept); a session played without an ID is labelled `anon-<session_id>`, so it isn't dropped and separate anonymous sessions aren't merged. To try them on the simulated example sessions, set `IJ_DATA=../data/example/inside_job` or `DA_DATA=../data/example/double_agent` (environment variables), or edit `DATA_DIR` in the first code cell. Requirements: pandas, numpy, scipy, plotly, statsmodels. Plots are interactive plotly figures (hover for participant, game and round). For static images, e.g. when converting a notebook to PDF, `pip install kaleido` and set `PLOTLY_RENDERER=png`.
 
 **Inside Job notebook**
 1. Settings, events and data quality: pauses, restarts, input types, response times, chip-flip onset lag.
@@ -311,6 +313,16 @@ To try them on the simulated example sessions, set `IJ_DATA=../data/example/insi
 8. Decision quality by role and decision type: share best / poor, and regret = |opt_best − opt_value|.
 9. Mole strategy: the suspicion jump a fail would cause, from `cf_fail − cf_pass`, and the logistic slope of `fail ~ jump`.
 10. The real Mole's rank over rounds (you vs. the perfect reasoner), and the per-participant table.
+
+**Double Agent, pass-and-play notebook** (`double_agent_duo_analysis.ipynb`; data in `data/double_agent_duo/`, or `DUO_DATA=../data/example/double_agent_duo` for the examples, made by simulated players who click at random)
+1. Overview: one row per game: game type, ending, failed stars, showdown round, each player's result.
+2. Wins by role per player (loyal vs. Mole partner, loyal vs. loyal, Mole vs. loyal, alliances in two-Mole games).
+3. How games ended, by game type and per pair.
+4. Failure tracks: one figure per pair, one panel per game, each operation's stake coloured by whose chip failed (A / B / both), with failed stars so far and the target.
+5. Chip behaviour: Mole sabotage rate by stake; loyal bait rate (failed on purpose, accidents excluded). 5b: sabotage vs. heat per player, with heat sensitivity (split at each player's median heat) and the logistic slope per 10 points of heat.
+6. Showdown audits and reveals against the perfect reasoner's suspicion, with agreement with the > 50% rule. 6b: the same, one figure per pair, with a row per player (audits as loyal, reveals as Mole; labelled by game).
+7. Decision quality by game, per player (mean and slope).
+8. Per-player summary, saved as `duo_player_summary.csv`. Blank IDs become `anon-<session>-<A|B>`.
 
 **Double Agent notebook**
 1. Settings and data quality.

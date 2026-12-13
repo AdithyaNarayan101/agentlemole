@@ -6,7 +6,7 @@ pause/restart; layout overflow."""
 import sys, os, json, random, time, collections
 from playwright.sync_api import sync_playwright
 OUT, DEV = sys.argv[1], sys.argv[2]; DO_PAUSE = '--pause' in sys.argv; BOTH = '--both-moles' in sys.argv; CHOOSE = '--loyal-choose' in sys.argv; NOACC = '--no-accidents' in sys.argv
-os.makedirs(OUT, exist_ok=True); random.seed(11)
+os.makedirs(OUT, exist_ok=True); random.seed(int(os.environ.get('SEED', 11)))   # env SEED, PIDA, PIDB, P_SAB, P_AUDIT, P_BAIT, P_REVEAL: vary example pairs
 URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../tasks/double-agent-duo.html')) + '?fast=1'
 errors, shots, downloads, leaks = [], set(), [], []
 def shot(pg, tag):
@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     pg.on('download', lambda d: (downloads.append(d.suggested_filename), d.save_as(os.path.join(OUT, d.suggested_filename))))
     tap = (lambda l: l.tap()) if touch else (lambda l: l.click())
     pg.goto(URL); shot(pg, 'landing')
-    pg.fill('#l_pidA', 'P01'); pg.fill('#l_pidB', 'P02')
+    pg.fill('#l_pidA', os.environ.get('PIDA', 'P01')); pg.fill('#l_pidB', os.environ.get('PIDB', 'P02'))
     if BOTH or CHOOSE or NOACC:
         tap(pg.locator('#customBtn'))
         if BOTH: pg.locator('#s_bothMoles').set_checked(True); pg.fill('#s_nGames', '8')
@@ -59,10 +59,10 @@ with sync_playwright() as pw:
         btns = p.locator('.btnrow button')
         if btns.count() and any(b.is_enabled() for b in btns.all()):
             labels = [b.inner_text() for b in btns.all()]; shot(pg, title); pick = 0
-            if any('Sabotage' in l for l in labels): want = 'Sabotage' if random.random() < .55 else 'Support'; pick = next(i for i, l in enumerate(labels) if want in l)
-            elif any('Audit partner' in l for l in labels): want = 'Audit partner' if random.random() < .5 else 'No audit'; pick = next(i for i, l in enumerate(labels) if want in l)
-            elif any('Fail on purpose' in l for l in labels): want = 'Fail on purpose' if random.random() < .2 else 'Support'; pick = next(i for i, l in enumerate(labels) if want in l)
-            elif any('Reveal' in l for l in labels): want = 'Reveal' if random.random() < .5 else 'Hide'; pick = next(i for i, l in enumerate(labels) if want in l)
+            if any('Sabotage' in l for l in labels): want = 'Sabotage' if random.random() < float(os.environ.get('P_SAB', .55)) else 'Support'; pick = next(i for i, l in enumerate(labels) if want in l)
+            elif any('Audit partner' in l for l in labels): want = 'Audit partner' if random.random() < float(os.environ.get('P_AUDIT', .5)) else 'No audit'; pick = next(i for i, l in enumerate(labels) if want in l)
+            elif any('Fail on purpose' in l for l in labels): want = 'Fail on purpose' if random.random() < float(os.environ.get('P_BAIT', .2)) else 'Support'; pick = next(i for i, l in enumerate(labels) if want in l)
+            elif any('Reveal' in l for l in labels): want = 'Reveal' if random.random() < float(os.environ.get('P_REVEAL', .5)) else 'Hide'; pick = next(i for i, l in enumerate(labels) if want in l)
             if not touch and len(labels) == 1 and random.random() < .3: pg.keyboard.press(' ')
             else: tap(btns.nth(pick))
             idle = 0; continue
