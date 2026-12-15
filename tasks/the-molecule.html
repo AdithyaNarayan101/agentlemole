@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Molecule</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2230;--muted:#6b7280;--line:#e2e5ea;--accent:#2f6fed;--pass:#1f9d55;--fail:#d64545;--gold:#c08a00;--sel:#2f6fed22}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;min-height:100dvh}
+button{font:inherit}
+#app{max-width:900px;margin:0 auto;padding:8px 12px calc(16px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0}
+h1{font-size:1.45rem;margin:.2em 0 .4em}h2{font-size:1.15rem;margin:.2em 0 .5em}
+.muted{color:var(--muted)}.small{font-size:.85rem}
+.btn{appearance:none;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 18px;min-height:48px;cursor:pointer;color:var(--ink);font-weight:600;touch-action:manipulation}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pass{background:var(--pass);border-color:var(--pass);color:#fff}
+.btn.fail{background:var(--fail);border-color:var(--fail);color:#fff}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.sm{padding:6px 12px;min-height:36px;font-size:.9rem}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btnrow .btn{flex:1 1 140px}
+kbd{font:600 .75rem ui-monospace,monospace;border:1px solid #cfd4db;border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fafbfc;color:#444;margin-left:6px}
+.touch kbd{display:none}
+/* setup */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.9rem;font-weight:600}
+label.f span.h{font-weight:400;color:var(--muted);font-size:.8rem}
+input[type=text],input[type=number],select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:42px}
+label.tg{display:flex;align-items:center;gap:10px;font-size:.95rem;min-height:42px}
+label.tg input{width:22px;height:22px;flex:none}
+.grid2>*{min-width:0}label.f input,label.f select{max-width:100%;min-width:0}label.f,label.tg{overflow-wrap:anywhere}
+/* top bar */
+#top{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 4px}
+#topRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#counter{font-weight:700;font-size:.95rem;flex:1 1 auto}
+#failTrack{display:flex;gap:4px;align-items:center;font-size:.8rem;color:var(--muted)}
+.ft{width:16px;height:16px;border-radius:50%;border:2px solid var(--fail)}
+.ft.on{background:var(--fail)}
+#prog{height:6px;background:#e6e9ee;border-radius:4px;overflow:hidden;margin-top:6px}
+#progFill{height:100%;width:0;background:var(--accent);transition:width .3s}
+/* game layout */
+#game{display:grid;grid-template-columns:1fr;grid-template-areas:"board" "panel" "hist";gap:8px}
+#boardCard{grid-area:board}#panel{grid-area:panel}#histCard{grid-area:hist}
+#game .card{margin:0}
+@media (min-width:760px),(orientation:landscape) and (min-width:600px){#game{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-areas:"board panel" "hist panel";align-items:start}}
+
+#board{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tok{width:76px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;border:2px solid transparent;background:transparent;cursor:default;position:relative;touch-action:manipulation;color:var(--ink)}
+.tok .av{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.25rem;box-shadow:0 1px 2px #0002}
+.tok .nm{font-size:.8rem;font-weight:600;white-space:nowrap}
+.tok .bd{font-size:.7rem;min-height:1em;color:var(--muted);white-space:nowrap}
+.tok.team{border-color:#2f6fed55;background:#2f6fed10}
+.tok.out{opacity:.38}
+.tok.out .av{filter:grayscale(1)}
+.tok.selectable{cursor:pointer;border-color:var(--line);background:#fff}
+.tok.selected{border-color:var(--accent);background:var(--sel)}
+.tok .crown{position:absolute;top:-2px;right:8px;font-size:1rem}
+.tok .vote{position:absolute;top:2px;left:4px;font-size:.7rem;background:#fff;border:1px solid var(--line);border-radius:8px;padding:0 4px}
+#chips{display:flex;gap:10px;justify-content:center;min-height:64px;align-items:center;margin:4px 0}
+.chip{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:800;color:#fff;background:#9aa3af;border:3px solid #fff;box-shadow:0 1px 3px #0003}
+.chip.p{background:var(--pass)}.chip.f{background:var(--fail)}
+#resultLine{text-align:center;font-weight:700;min-height:1.4em}
+#panel h2{margin-top:0}
+#panel .prompt{font-size:1.05rem}
+.hist{width:100%;border-collapse:collapse;font-size:.85rem}
+.hist th,.hist td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+.hist td.f{color:var(--fail);font-weight:700;white-space:nowrap}.hist td.p{color:var(--pass);font-weight:700;white-space:nowrap}
+.sl{margin:10px 0}
+.sl .lab{display:flex;justify-content:space-between;font-size:.9rem;font-weight:600}
+.sl input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
+.sl.untouched input[type=range]::-webkit-slider-thumb{opacity:0}
+.sl.untouched input[type=range]::-moz-range-thumb{opacity:0}
+.sl .ends{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+.fb{margin-top:8px;padding:8px 10px;border-radius:10px;background:#eef4ff;font-size:.9rem}
+.fb.good{background:#e8f6ee}.fb.bad{background:#fdeeee}
+.rolecard{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:.85rem}
+.role-agent{background:#e7efff;color:#1d4ed8}.role-mole{background:#fde8e8;color:#b91c1c}
+.rk{display:flex;align-items:center;gap:10px;margin:6px 0;padding:4px 6px;border-radius:10px;border:2px solid transparent}
+.rk.active{border-color:#2f6fed55;background:#2f6fed0a}
+.rk .who{display:flex;align-items:center;gap:6px;min-width:64px;font-weight:700}
+.rk .mini{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.85rem;font-weight:800}
+.rkb{display:flex;gap:5px;flex-wrap:wrap}
+.rkb button{min-width:42px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer;color:var(--ink);touch-action:manipulation}
+.rkb button[disabled]{cursor:default;opacity:.75}
+.rkb button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.rkline{margin-top:8px;font-weight:700;font-size:1rem}
+.verdict{font-weight:700;white-space:nowrap}.v-good{color:var(--pass)}.v-ok{color:var(--gold)}.v-bad{color:var(--fail)}
+details.deb{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0;background:#fff}
+details.deb summary{cursor:pointer;font-weight:700}
+.tscroll{overflow-x:auto}
+.plotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px 18px;align-items:start}
+table.sum td.rs{white-space:nowrap}
+#overlay{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#overlay .card{max-width:420px;width:100%;text-align:center}
+table.sum{border-collapse:collapse;width:100%;font-size:.9rem}
+table.sum th,table.sum td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+.plot{width:100%;max-width:440px;height:auto;display:block;margin:6px auto}
+.hidden{display:none!important}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:.8rem;margin:2px}
+.ins p{margin:.5em 0}
+.ins .demo{display:flex;gap:8px;align-items:center;justify-content:center;margin:10px 0}
+@media (max-width:560px){.tok{width:64px;padding:4px 1px}.tok .av{width:40px;height:40px;font-size:1.05rem}.chip{width:44px;height:44px;font-size:1.3rem}#chips{min-height:48px;margin:2px 0}
+ #topRow .btn.sm{padding:4px 10px;min-height:34px}#counter{font-size:.85rem}.sl{margin:4px 0}.sl input[type=range]{height:30px}#app{padding-left:8px;padding-right:8px}}
+@media (max-height:500px){#top{position:static}.tok .av{width:36px;height:36px;font-size:1rem}.tok{width:58px;padding:2px}.tok .nm{font-size:.72rem}.chip{width:38px;height:38px;font-size:1.1rem}#chips{min-height:40px;margin:2px 0}
+ .card{padding:10px}#panel h2{font-size:1rem;margin-bottom:.2em}.btn{min-height:44px;padding:8px 14px}.sl{margin:2px 0}.sl input[type=range]{height:28px}}
+@media (orientation:landscape) and (min-width:600px){#panel{position:sticky;top:6px}}
+
+/* ---- HQ landing (agency theme) ---- */
+body.hq{background:#07080a;color:#e7eaee}
+body.hq #app{max-width:760px}
+.hqwrap{min-height:calc(100dvh - 24px);display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 6px;
+  background:radial-gradient(ellipse at 50% 0%,#1b2029 0%,#07080a 62%);border-radius:16px}
+.hqtop{width:100%;display:flex;justify-content:space-between;font:600 .72rem/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#7d8794;border-bottom:1px solid #222831;padding:4px 4px 10px}
+.shades{margin:26px 0 6px;filter:drop-shadow(0 6px 18px #0009)}
+.hqtitle .hid{color:#ff6b6b}
+.hqtitle{font:900 clamp(2.4rem,9vw,3.8rem)/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.32em;margin:6px 0 4px;padding-left:.32em;color:#f3f5f8}
+.hqsub{font:600 .95rem/1.3 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#aab3bf;margin-bottom:12px}
+.hqsub b{color:#ff5a5a}
+.hqbrief{max-width:520px;color:#c3cad3;font-size:.98rem;margin:4px auto 16px}
+.hqid{font:700 .75rem ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#8a94a1;display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.hqid input{background:#0f1217;border:1px solid #2c333d;color:#f1f3f6;border-radius:8px;padding:8px 10px;font:600 1rem ui-monospace,Menlo,monospace;width:150px;min-height:40px}
+.hqopts{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+@media (max-width:560px){.hqopts{grid-template-columns:1fr}}
+.hqopt{appearance:none;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:18px 18px 16px;border-radius:14px;border:1px solid #39414c;
+  background:linear-gradient(180deg,#151a21,#0d1015);color:#e9ecf0;font:inherit;min-height:150px;transition:border-color .15s,transform .1s;touch-action:manipulation}
+.hqopt:hover,.hqopt.pick{border-color:#c8ced6}.hqopt.pick{box-shadow:0 0 0 3px #c8ced633}.hqopt:active{transform:translateY(1px)}
+.hqopt .tag{font:700 .68rem ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#0b0d10;background:#d9dde3;align-self:flex-start;padding:3px 7px;border-radius:4px}
+.hqopt.alt .tag{background:transparent;color:#ff6b6b;border:1px solid #ff6b6b}
+.hqopt .h{font-size:1.25rem;font-weight:800;letter-spacing:.02em}
+.hqopt .d{font-size:.88rem;color:#9aa4b1;flex:1}
+.hqopt .go{font:700 .85rem ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#f3f5f8}
+.hqopt kbd{background:#1d232c;color:#c3cad3;border-color:#3a424e}
+.hqfoot{margin-top:auto;padding-top:22px;font:600 .68rem ui-monospace,Menlo,monospace;letter-spacing:.22em;color:#59626e}
+.stamp{display:inline-block;font:800 .7rem ui-monospace,Menlo,monospace;letter-spacing:.22em;color:#b91c1c;border:2px solid #b91c1c;border-radius:4px;padding:2px 8px;transform:rotate(-2deg);margin-bottom:6px}
+@media (max-height:500px){.shades{margin:6px 0 0}.shades svg{width:130px}.hqopt{min-height:110px;padding:12px}.hqbrief{margin-bottom:8px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top" class="hidden">
+    <div id="topRow">
+      <div id="counter">—</div>
+      <div id="failTrack"></div>
+      <button class="btn sm" id="pauseBtn" title="Pause (P)">⏸ Pause<kbd>P</kbd></button>
+      <button class="btn sm" id="endBtn">End</button>
+    </div>
+    <div id="prog"><div id="progFill"></div></div>
+  </div>
+  <div id="screen"></div>
+</div>
+<div id="overlay"><div class="card" id="overlayCard"></div></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   The Molecule (formerly Inside Job) — Agents & the Mole
+   A talk-free, Resistance-style hidden-role game for measuring theory of mind.
+   Bots are exact Bayesian observers; probes are scored against their beliefs.
+   ===================================================================== */
+const VERSION = 'inside-job-0.1.0';
+const QS = new URLSearchParams(location.search);
+const DEBUG = QS.has('debug');
+const FAST = QS.has('fast');
+const dur = ms => FAST ? Math.min(ms, 25) : ms;
+const IJ = window.IJ = { debug: {}, rows: null };
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+if (isTouch) document.documentElement.classList.add('touch');
+
+const COLORS = ['#374151', '#e76f51', '#2a9d8f', '#8e5cd9', '#e9a23b', '#3a86ff', '#d6457b', '#6a994e'];
+const PRESET_STANDARD = {};   // the 'Standard mission' = the defaults (chosen by simulation for informative choices, Dec 2026)
+const DEFAULTS = {
+  pid: '', nPlayers: 6, moleFail: 0.75, accident: 0.20, leaderPicks: true, roleMode: 'alternate',
+  nGames: 4, maxRounds: 10, failsToWin: 3, ejectEvery: 1, peekProb: 0, peekVisible: false,
+  abstain: false, abstainBar: 0.4, logMode: 'full', logLast: 2, ratingMode: 'off', probesPerRound: 0, predictQs: false, answerFormat: 'rank', practice: true, feedback: false, beta: 6, teamSize: 'auto', seed: ''
+};
+let S = { ...DEFAULTS }, PRESET = 'custom';
+
+/* ---------------- RNG (seedable, snapshot-able) ---------------- */
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return {
+    next() { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; },
+    get state() { return s; }, set state(v) { s = v | 0; }
+  };
+}
+let rng = makeRng(1), srng = makeRng(2);
+const rint = (n, r = rng) => Math.floor(r.next() * n);
+function shuffle(a, r = rng) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1, r); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ---------------- Session state ---------------- */
+const SESSION = { id: null, start: null, rows: [], games: [], ended: false };
+let G = null;                // current game
+let paused = false, inRound = false, abortCtl = null, roundAttempt = 0;
+let keyHandler = null;       // current prompt's key handler
+let lastInput = 'unknown';
+let currentPhase = 'setup';
+
+/* ---------------- Model ---------------- */
+const clampP = p => Math.min(1 - 1e-6, Math.max(1e-6, +p));
+function teamSizeFor(nAlive) {
+  const base = S.teamSize === 'auto' ? (S.nPlayers <= 5 ? 2 : 3) : +S.teamSize;
+  return Math.max(2, Math.min(base, nAlive - 1));
+}
+// P(observed fail count | mole = hyp, observer knows chips of `known`)
+function missionLik(team, chips, nFail, known, hyp) {
+  const s = clampP(S.moleFail), e = clampP(S.accident);
+  let kf = 0; const q = [];
+  for (const j of team) { if (known.has(j)) kf += chips[j]; else q.push(j === hyp ? s : e); }
+  const need = nFail - kf;
+  if (need < 0 || need > q.length) return 0;
+  let d = [1];
+  for (const p of q) { const nd = new Array(d.length + 1).fill(0); for (let c = 0; c < d.length; c++) { nd[c] += d[c] * (1 - p); nd[c + 1] += d[c] * p; } d = nd; }
+  return d[need];
+}
+// which chips of mission M does observer know? (-1 = public observer)
+function knownFor(obs, M) {
+  const k = new Set(); if (obs < 0) return k;
+  if (M.chips[obs] >= 0) k.add(obs);
+  if (M.peek && (M.peek.peeker === obs || (obs === 0 && M.peek.visible))) k.add(M.peek.target);
+  return k;
+}
+// Honest-perspective belief of `obs` after nM missions and nE ejections. obs=-1: public.
+function beliefAt(g, obs, nM = g.missions.length, nE = g.ejections.length, override = null) {
+  const N = g.N, cand = new Array(N).fill(true);
+  if (obs >= 0) cand[obs] = false;
+  for (let k = 0; k < nE; k++) { const ej = g.ejections[k]; if (ej.ejected >= 0 && ej.role === 'agent') cand[ej.ejected] = false; }
+  const b = new Float64Array(N); let tot = 0;
+  for (let h = 0; h < N; h++) {
+    if (!cand[h]) continue;
+    let p = 1;
+    for (let mi = 0; mi < nM && p > 0; mi++) {
+      const M = g.missions[mi];
+      const chips = override && override.mi === mi ? override.chips : M.chips;
+      const nF = override && override.mi === mi ? override.nFail : M.nFail;
+      p *= missionLik(M.team, chips, nF, knownFor(obs, M), h);
+    }
+    b[h] = p; tot += p;
+  }
+  if (tot <= 0) { let c = 0; for (let h = 0; h < N; h++) if (cand[h]) c++; for (let h = 0; h < N; h++) b[h] = cand[h] ? 1 / c : 0; }
+  else for (let h = 0; h < N; h++) b[h] /= tot;
+  return b;
+}
+// Bot policies (shared by game and ideal observer)
+function pickWeights(cands, bel, sign) { return cands.map(j => Math.exp(sign * S.beta * bel[j])); }
+function teamPickLogProb(leader, team, alive, bel) {
+  if (team[0] !== leader) return -Infinity;
+  let lp = 0; const chosen = new Set([leader]);
+  for (let i = 1; i < team.length; i++) {
+    const cands = alive.filter(j => !chosen.has(j));
+    const w = pickWeights(cands, bel, -1), tot = w.reduce((a, b) => a + b, 0);
+    const idx = cands.indexOf(team[i]); if (idx < 0) return -Infinity;
+    lp += Math.log(w[idx] / tot); chosen.add(team[i]);
+  }
+  return lp;
+}
+function teamPickSample(leader, k, alive, bel) {
+  const team = [leader], chosen = new Set([leader]);
+  while (team.length < k) {
+    const cands = alive.filter(j => !chosen.has(j));
+    const w = pickWeights(cands, bel, -1); let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0;
+    while (i < w.length - 1 && (r -= w[i]) > 0) i++;
+    team.push(cands[i]); chosen.add(cands[i]);
+  }
+  return team;
+}
+// withholding (target -1) is one more option, weighted as if it were a player with suspicion = abstainBar:
+// a bot usually withholds when nobody clearly stands out, and rarely once someone's suspicion is well above the bar
+function voteProbs(voter, alive, bel) {
+  const cands = alive.filter(j => j !== voter), w = pickWeights(cands, bel, +1);
+  if (S.abstain) { cands.push(-1); w.push(Math.exp(S.beta * S.abstainBar)); }
+  const tot = w.reduce((a, b) => a + b, 0), p = {}; cands.forEach((j, i) => p[j] = w[i] / tot); return p;
+}
+function sampleFrom(p) { let r = rng.next(), last = null; for (const k in p) { last = +k; if ((r -= p[k]) <= 0) return +k; } return last; }
+// the belief a bot acts on: honest bots use their own belief; the mole bot uses the public belief (to blend in)
+function actingBelief(g, b, nM, nE) { return b === g.mole ? beliefAt(g, -1, nM, nE) : beliefAt(g, b, nM, nE); }
+const aliveIds = g => g.players.map(p => p.id).filter(i => g.alive[i]);
+
+/* ---------------- Ideal observer with action evidence (SMC) ----------------
+   Hidden state: mole identity + every chip you did not see. Each particle
+   carries each bot's belief, so bots' team picks and votes become evidence
+   (this is how "C picked A, so C saw a pass" is computed). */
+function smcInit(g) {
+  const P = FAST ? 1200 : 3000, N = g.N, parts = [];
+  for (let i = 0; i < P; i++) {
+    const m = 1 + (i % (N - 1)), bel = new Float64Array(N * N);
+    for (let b = 1; b < N; b++) for (let h = 0; h < N; h++) bel[b * N + h] = h === b ? 0 : 1 / (N - 1);
+    parts.push({ m, chips: [], bel });
+  }
+  g.smc = { P, parts, logw: new Float64Array(P), resamples: 0 };
+}
+function smcNormalize(g) {
+  const L = g.smc.logw; let mx = -Infinity; for (const v of L) if (v > mx) mx = v;
+  if (!isFinite(mx)) { L.fill(0); return; }
+  const w = new Float64Array(L.length); let tot = 0;
+  for (let i = 0; i < L.length; i++) { w[i] = Math.exp(L[i] - mx); tot += w[i]; }
+  let ess = 0; for (let i = 0; i < w.length; i++) { w[i] /= tot; ess += w[i] * w[i]; }
+  ess = 1 / ess;
+  if (ess < g.smc.P / 2) {   // systematic resampling
+    const P = g.smc.P, np = new Array(P); let u = srng.next() / P, c = w[0], i = 0;
+    for (let k = 0; k < P; k++) { const t = u + k / P; while (t > c && i < P - 1) { i++; c += w[i]; } const src = g.smc.parts[i]; np[k] = { m: src.m, chips: src.chips.slice(), bel: src.bel.slice() }; }
+    g.smc.parts = np; g.smc.logw = new Float64Array(P); g.smc.resamples++;
+  } else { for (let i = 0; i < L.length; i++) L[i] = Math.log(w[i]); }
+}
+function smcWeights(g) {
+  const L = g.smc.logw; let mx = -Infinity; for (const v of L) if (v > mx) mx = v;
+  const w = Array.from(L, v => Math.exp(v - mx)); const t = w.reduce((a, b) => a + b, 0); return w.map(v => v / t);
+}
+function smcRow(g, p, b) { const N = g.N; return p.bel.subarray(b * N, b * N + N); }
+function smcActing(g, p, b, pub) { return b === p.m ? pub : smcRow(g, p, b); }
+function smcTeam(g, M) {
+  if (!g.smc || M.leader <= 0 || !S.leaderPicks) return;
+  const alive = M.aliveAtStart, pub = beliefAt(g, -1, M.idx, M.nEjBefore);
+  g.smc.parts.forEach((p, i) => { g.smc.logw[i] += teamPickLogProb(M.leader, M.team, alive, smcActing(g, p, M.leader, pub)); });
+  smcNormalize(g);
+}
+function smcMission(g, M) {
+  if (!g.smc) return;
+  const s = clampP(S.moleFail), e = clampP(S.accident), N = g.N, K0 = knownFor(0, M), mi = M.idx;
+  g.smc.parts.forEach((p, i) => {
+    const chips = new Int8Array(N).fill(-1); let kf = 0; const U = [];
+    for (const j of M.team) { if (K0.has(j)) { chips[j] = M.chips[j]; kf += M.chips[j]; } else U.push(j); }
+    const need = M.nFail - kf, q = U.map(j => j === p.m ? s : e);
+    // tail DP for conditional sampling
+    const n = U.length, tail = Array.from({ length: n + 1 }, () => new Float64Array(n + 2)); tail[n][0] = 1;
+    for (let a = n - 1; a >= 0; a--) for (let c = 0; c <= n - a; c++) tail[a][c] = (1 - q[a]) * tail[a + 1][c] + (c > 0 ? q[a] * tail[a + 1][c - 1] : 0);
+    const lik = need >= 0 && need <= n ? tail[0][need] : 0;
+    g.smc.logw[i] += Math.log(lik);
+    if (lik > 0) { let c = need; for (let a = 0; a < n; a++) { const pf = c > 0 ? q[a] * tail[a + 1][c - 1] / tail[a][c] : 0; const f = srng.next() < pf ? 1 : 0; chips[U[a]] = f; c -= f; } }
+    else for (const j of U) chips[j] = 0;
+    p.chips[mi] = chips;
+    // update each bot's belief inside this particle
+    const Mp = { team: M.team, chips, peek: M.peek };
+    for (let b = 1; b < N; b++) {
+      if (!M.aliveAtStart.includes(b)) continue;
+      const row = smcRow(g, p, b), Kb = knownFor(b, Mp); let tot = 0;
+      for (let h = 0; h < N; h++) { if (row[h] > 0) { row[h] *= missionLik(M.team, chips, M.nFail, Kb, h); tot += row[h]; } }
+      if (tot > 0) for (let h = 0; h < N; h++) row[h] /= tot;
+    }
+  });
+  smcNormalize(g);
+}
+function smcVotes(g, votes, nM, nE) {
+  if (!g.smc) return;
+  const alive = aliveIds(g), pub = beliefAt(g, -1, nM, nE);
+  g.smc.parts.forEach((p, i) => {
+    for (const v of votes) { if (v.voter === 0) continue; const pr = voteProbs(v.voter, alive, smcActing(g, p, v.voter, pub)); g.smc.logw[i] += Math.log(pr[v.target] || 1e-300); }
+  });
+  smcNormalize(g);
+}
+function smcEject(g, j) {
+  if (!g.smc) return; const N = g.N;
+  g.smc.parts.forEach((p, i) => {
+    if (p.m === j) g.smc.logw[i] = -Infinity;
+    for (let b = 1; b < N; b++) { const row = smcRow(g, p, b); row[j] = 0; let t = 0; for (let h = 0; h < N; h++) t += row[h]; if (t > 0) for (let h = 0; h < N; h++) row[h] /= t; }
+  });
+  smcNormalize(g);
+}
+function idealFull(g) {
+  const out = new Float64Array(g.N); if (!g.smc) return out;
+  const w = smcWeights(g); g.smc.parts.forEach((p, i) => out[p.m] += w[i]); return out;
+}
+function idealChipFail(g, mi, target) {
+  if (!g.smc) return NaN; const w = smcWeights(g); let s = 0;
+  g.smc.parts.forEach((p, i) => { if (p.chips[mi] && p.chips[mi][target] === 1) s += w[i]; }); return s;
+}
+
+/* ---------------- Data ---------------- */
+const COLS = ['participant', 'session_id', 'task_version', 'row', 'timestamp', 'is_practice', 'game', 'role', 'mole', 'round', 'attempt', 'round_restarts', 'aborted',
+  'event', 'actor', 'target', 'about', 'response', 'truth', 'correct', 'bot_belief', 'own_belief', 'pub_belief', 'ideal_public', 'ideal_full', 'gap_bot_own', 'x_is_mole',
+  'rt_ms', 'input', 'onset_intended', 'onset_actual', 'response_t', 'leader', 'team', 'chips', 'n_fail', 'fails_total', 'alive', 'peek_peeker', 'peek_target', 'peek_chip', 'peek_visible',
+  'cf_pass', 'cf_fail', 'probe_id', 'ideal_rank', 'fair_rank', 'fair_belief', 'bot_rank', 'own_rank', 'tau_ideal', 'tau_fair', 'tau_bot', 'tau_own', 'tau_fair_own', 'tau_bot_own', 'opt_value', 'opt_best', 'opt_grade', 'ideal_all', 'pub_all', 'susp_of_you', 'detail',
+  'n_players', 'team_size', 'mole_fail_rate', 'accident_rate', 'leader_picks', 'role_mode', 'n_games', 'max_rounds', 'fails_to_win', 'eject_every', 'abstain_allowed', 'abstain_bar', 'log_mode', 'log_last', 'peek_prob', 'peek_visible_setting',
+  'preset', 'rating_mode', 'answer_format', 'probes_per_round', 'practice_on', 'feedback_on', 'bot_beta', 'seed', 'user_agent', 'viewport'];
+const pname = i => i < 0 || i == null ? '' : (i === 0 ? 'You' : String.fromCharCode(64 + i));
+const vname = t => t === -1 ? 'withheld' : pname(t);
+const r3 = v => (v == null || v === '' || Number.isNaN(v)) ? '' : (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
+function logRow(o) {
+  const g = G || {};
+  const row = {
+    participant: S.pid, session_id: SESSION.id, task_version: VERSION, row: SESSION.rows.length + 1, timestamp: new Date().toISOString(),
+    is_practice: g.isPractice ? 1 : 0, game: g.idx ?? '', role: g.role ?? '', mole: g.mole != null ? pname(g.mole) : '', round: g.round ?? '', attempt: roundAttempt, round_restarts: roundAttempt, aborted: 0,
+    alive: g.alive ? aliveIds(g).map(pname).join(' ') : '', fails_total: g.fails ?? '',
+    n_players: S.nPlayers, team_size: G ? teamSizeFor(S.nPlayers) : '', mole_fail_rate: S.moleFail, accident_rate: S.accident, leader_picks: S.leaderPicks ? 1 : 0, role_mode: S.roleMode,
+    n_games: S.nGames, max_rounds: S.maxRounds, fails_to_win: S.failsToWin, eject_every: S.ejectEvery, abstain_allowed: S.abstain ? 1 : 0, abstain_bar: S.abstain ? S.abstainBar : '', log_mode: S.logMode, log_last: S.logMode === 'last' ? S.logLast : '', peek_prob: S.peekProb, peek_visible_setting: S.peekVisible ? 1 : 0,
+    preset: PRESET, rating_mode: S.ratingMode, answer_format: S.answerFormat, probes_per_round: S.probesPerRound, predict_qs: S.predictQs ? 1 : 0, practice_on: S.practice ? 1 : 0, feedback_on: S.feedback ? 1 : 0, bot_beta: S.beta, seed: S.seed,
+    user_agent: navigator.userAgent, viewport: innerWidth + 'x' + innerHeight, _inRound: inRound
+  };
+  for (const k in o) row[k] = typeof o[k] === 'number' ? r3(o[k]) : o[k];
+  SESSION.rows.push(row); return row;
+}
+function csvOf(rows) {
+  const esc = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  return COLS.join(',') + '\n' + rows.map(r => COLS.map(c => esc(r[c])).join(',')).join('\n') + '\n';
+}
+function download(name, text) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+const fileBase = () => `themolecule_${(S.pid || 'anon').replace(/[^\w-]/g, '_')}_${SESSION.id}`;
+function backup() { try { localStorage.setItem('insidejob_backup', JSON.stringify({ id: SESSION.id, pid: S.pid, rows: SESSION.rows })); } catch (e) { } }
+IJ.rows = SESSION.rows; IJ.csv = () => csvOf(SESSION.rows);
+
+/* ---------------- Timing helpers ---------------- */
+class Abort extends Error { }
+function guard(p) {
+  if (!abortCtl) return p;
+  return Promise.race([p, abortCtl.promise]);
+}
+function newAbortCtl() { let rej; const promise = new Promise((_, r) => rej = r); promise.catch(() => { }); abortCtl = { promise, reject: rej }; }
+const sleep = ms => guard(new Promise(r => setTimeout(r, ms)));
+const nextFrame = () => new Promise(r => requestAnimationFrame(t => r(t)));
+async function shown() { const intended = performance.now(); await nextFrame(); return { intended, actual: performance.now() }; }
+// rAF-locked scheduled changes: fn(i) executed on the first frame at/after t0+i*gap
+function scheduleFrames(n, gap, fn) {
+  return guard(new Promise(res => {
+    const t0 = performance.now() + 60, log = []; let i = 0;
+    const tick = t => {
+      if (!inRound && currentPhase === 'round') return;
+      const now = performance.now();
+      while (i < n && now >= t0 + i * gap) { fn(i); log.push({ intended: t0 + i * gap, actual: now }); i++; }
+      if (i < n) requestAnimationFrame(tick); else res(log);
+    };
+    requestAnimationFrame(tick);
+  }));
+}
+function inputOf(ev) { if (!ev) return 'unknown'; if (ev.type && ev.type.startsWith('key')) return 'keyboard'; return ev.pointerType || (ev.detail === 0 ? 'keyboard' : 'mouse'); }
+addEventListener('pointerdown', e => { lastInput = e.pointerType || 'mouse'; }, true);
+addEventListener('keydown', e => {
+  if (e.repeat) return;
+  lastInput = 'keyboard';
+  if ((e.key === 'p' || e.key === 'P') && currentPhase === 'round' && !e.target.matches('input[type=text],input[type=number]')) { e.preventDefault(); togglePause(); return; }
+  if (paused) return;
+  if (keyHandler) keyHandler(e);
+});
+
+/* ---------------- UI primitives ---------------- */
+const $ = s => document.querySelector(s);
+const scr = $('#screen');
+function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+function panel() { return $('#panel'); }
+
+function renderBoard(opts = {}) {
+  const b = $('#board'); if (!b || !G) return;
+  const M = opts.mission || G.curMission;
+  b.innerHTML = '';
+  G.players.forEach(p => {
+    const out = !G.alive[p.id];
+    const ej = G.ejections.find(e => e.ejected === p.id);
+    const t = el(`<button class="tok" data-id="${p.id}" type="button" tabindex="-1">
+      <div class="av" style="background:${p.color}">${p.id === 0 ? '★' : p.name}</div>
+      <div class="nm">${p.name}${p.id === 0 ? '' : ''}</div><div class="bd"></div></button>`);
+    if (out) t.classList.add('out');
+    if (M && M.team && M.team.includes(p.id)) t.classList.add('team');
+    if (M && M.leader === p.id) t.appendChild(el('<span class="crown" title="Leader">👑</span>'));
+    const bd = t.querySelector('.bd');
+    if (p.id === 0) bd.innerHTML = `<span class="rolecard role-${G.role}">${G.role === 'mole' ? 'Mole' : 'Agent'}</span>`;
+    if (ej) bd.textContent = ej.role === 'mole' ? 'MOLE (out)' : 'agent (out)';
+    if (opts.votes && opts.votes[p.id] != null) t.appendChild(el(`<span class="vote">${opts.votes[p.id] === -1 ? '—' : '→' + pname(opts.votes[p.id])}</span>`));
+    b.appendChild(t);
+  });
+}
+function renderHistory() {
+  const h = $('#history'); if (!h || !G) return;
+  // memory manipulation: the log can be hidden, or limited to the most recent missions
+  if (S.logMode === 'none') { h.innerHTML = '<div class="muted small">Hidden in this game: keep track of the missions yourself.</div>'; return; }
+  if (!G.missions.length && !G.ejections.length) { h.innerHTML = '<div class="muted small">No missions yet.</div>'; return; }
+  const shown = S.logMode === 'last' ? G.missions.slice(-S.logLast) : G.missions;
+  let html = (shown.length < G.missions.length ? `<div class="muted small">Only the last ${S.logLast} mission${S.logLast > 1 ? 's are' : ' is'} shown.</div>` : '') + '<table class="hist"><tr><th>#</th><th>Team</th><th>Result</th><th>Notes</th></tr>';
+  shown.forEach(M => {
+    const notes = [];
+    if (M.peek) notes.push(`👁 ${pname(M.peek.peeker)} saw ${pname(M.peek.target)}${M.peek.visible ? ': ' + (M.peek.chip ? '✗' : '✓') : ''}`);
+    if (M.chips[0] >= 0) notes.push(`your chip ${M.chips[0] ? '✗' : '✓'}`);
+    G.ejections.filter(e => e.round === M.round).forEach(e => notes.push((e.votes ? 'votes ' + e.votes.map(([a, b]) => pname(a) + (b === -1 ? ' withheld' : '→' + pname(b))).join(' ') + '; ' : '') + (e.ejected < 0 ? 'no one out' : `⏏ ${pname(e.ejected)} (${e.role})`)));
+    html += `<tr><td>${M.round}</td><td>${M.leader > 0 || M.leader === 0 ? '👑' + pname(M.leader) + ': ' : ''}${M.team.map(pname).join(' ')}</td><td class="${M.nFail ? 'f' : 'p'}">${M.nFail ? '✗'.repeat(M.nFail) + ' ' + M.nFail + ' fail' + (M.nFail > 1 ? 's' : '') : '✓ 0 fails'}</td><td class="small">${notes.join('; ')}</td></tr>`;
+  });
+  h.innerHTML = html + '</table>';
+}
+function updateTop() {
+  if (!G) return;
+  $('#counter').textContent = `${G.isPractice ? 'Practice' : 'Game ' + G.idx + '/' + S.nGames} · Round ${G.round}/${G.maxRounds}`;
+  const ft = $('#failTrack'); ft.innerHTML = 'Fails ';
+  for (let i = 0; i < S.failsToWin; i++) ft.appendChild(el(`<span class="ft ${i < G.fails ? 'on' : ''}"></span>`));
+  const total = S.nGames + (G.isPractice ? 0 : 0);
+  const done = G.isPractice ? 0 : (G.idx - 1 + Math.min(1, G.round / G.maxRounds));
+  $('#progFill').style.width = (100 * done / total) + '%';
+}
+function setChips(n, vals = null) {
+  const c = $('#chips'); c.innerHTML = '';
+  for (let i = 0; i < n; i++) c.appendChild(el(`<div class="chip">?</div>`));
+}
+function flipChip(i, v) { const c = $('#chips').children[i]; if (!c) return; c.classList.add(v ? 'f' : 'p'); c.textContent = v ? '✗' : '✓'; }
+
+// Buttons: [{label,key,value,cls}] -> {value, rt, input, onset}
+async function askButtons(html, buttons, opts = {}) {
+  const p = panel(); p.innerHTML = html;
+  const row = el('<div class="btnrow"></div>');
+  buttons.forEach(b => { const k = b.key ? `<kbd>${b.keyLabel || b.key}</kbd>` : ''; row.appendChild(el(`<button class="btn ${b.cls || ''}" data-v="${b.value}">${b.label}${k}</button>`)); });
+  p.appendChild(row);
+  const on = await shown();
+  return guard(new Promise(res => {
+    const finish = (v, ev) => { keyHandler = null; res({ value: v, rt: ev.timeStamp - on.actual, input: inputOf(ev), onset: on, t: ev.timeStamp }); };
+    row.querySelectorAll('button').forEach((bt, i) => bt.addEventListener('click', ev => finish(buttons[i].value, ev)));
+    keyHandler = ev => { const b = buttons.find(b => b.key && (ev.key.toLowerCase() === b.key.toLowerCase() || (b.key === 'Space' && ev.key === ' ') || (b.key === 'Enter' && ev.key === 'Enter'))); if (b) { ev.preventDefault(); finish(b.value, ev); } };
+  }));
+}
+const cont = (html, label = 'Continue') => askButtons(html, [{ label, key: 'Space', keyLabel: 'Space', value: 1, cls: 'primary' }]);
+
+// Choose players on the board. allowed: ids; count: number to pick
+async function askPlayers(html, allowed, count, withhold = false) {
+  const p = panel(); p.innerHTML = html;
+  const info = el(`<div class="small muted" style="margin-top:6px"></div>`); p.appendChild(info);
+  const row = el('<div class="btnrow"></div>'); const ok = el(`<button class="btn primary" disabled>Confirm<kbd>Enter</kbd></button>`); row.appendChild(ok); p.appendChild(row);
+  const wb = withhold ? el(`<button class="btn">Withhold vote<kbd>W</kbd></button>`) : null; if (wb) row.insertBefore(wb, ok);
+  const chosen = []; const toks = [...document.querySelectorAll('#board .tok')];
+  const refresh = () => { toks.forEach(t => t.classList.toggle('selected', chosen.includes(+t.dataset.id))); ok.disabled = chosen.length !== count; info.textContent = `Selected: ${chosen.map(pname).join(', ') || '—'} (${chosen.length}/${count}). Tap a player${isTouch ? '' : ' or press their letter (Y = you)'}.`; };
+  const toggle = id => { const i = chosen.indexOf(id); if (i >= 0) chosen.splice(i, 1); else { if (count === 1) chosen.length = 0; if (chosen.length < count) chosen.push(id); } refresh(); };
+  toks.forEach(t => { if (allowed.includes(+t.dataset.id)) { t.classList.add('selectable'); t.onclick = () => toggle(+t.dataset.id); } });
+  refresh();
+  const on = await shown();
+  try {
+    return await guard(new Promise(res => {
+      const finish = ev => { if (chosen.length !== count) return; keyHandler = null; res({ ids: chosen.slice(), rt: ev.timeStamp - on.actual, input: inputOf(ev), onset: on, t: ev.timeStamp }); };
+      ok.addEventListener('click', finish);
+      const skip = ev => { keyHandler = null; res({ ids: [-1], rt: ev.timeStamp - on.actual, input: inputOf(ev), onset: on, t: ev.timeStamp }); };
+      if (wb) wb.addEventListener('click', skip);
+      keyHandler = ev => {
+        const k = ev.key.toUpperCase();
+        if (ev.key === 'Enter') { ev.preventDefault(); finish(ev); return; }
+        if (wb && k === 'W') { ev.preventDefault(); skip(ev); return; }
+        const id = k === 'Y' ? 0 : (k.length === 1 && k >= 'A' && k <= 'G' ? k.charCodeAt(0) - 64 : -1);
+        if (allowed.includes(id)) { ev.preventDefault(); toggle(id); if (count === 1) { /* allow quick Enter */ } }
+      };
+    }));
+  } finally { toks.forEach(t => { t.classList.remove('selectable', 'selected'); t.onclick = null; }); }
+}
+
+// Sliders: items [{id,label,left,right}] -> {values:{id:v}, inputs:{id}, rt, input, onset}
+async function askSliders(html, items, opts = {}) {
+  const p = panel(); p.innerHTML = html; const inputs = {}, touched = {};
+  items.forEach(it => {
+    const d = el(`<div class="sl untouched"><div class="lab"><span>${it.label}</span><span class="val">—</span></div>
+      <input type="range" min="0" max="100" step="1" value="50" aria-label="${it.label}"><div class="ends"><span>${it.left || '0%'}</span><span>${it.right || '100%'}</span></div></div>`);
+    const r = d.querySelector('input'); r.dataset.id = it.id;
+    const upd = () => { d.classList.remove('untouched'); touched[it.id] = true; inputs[it.id] = lastInput; d.querySelector('.val').textContent = r.value + (it.unit ?? '%'); check(); };
+    r.addEventListener('input', upd); r.addEventListener('change', upd);
+    p.appendChild(d);
+  });
+  const row = el('<div class="btnrow"></div>'); const ok = el(`<button class="btn primary" disabled>Submit<kbd>Enter</kbd></button>`); row.appendChild(ok); p.appendChild(row);
+  const hint = el('<div class="small muted">Move every slider to answer.</div>'); p.appendChild(hint);
+  function check() { ok.disabled = !items.every(it => touched[it.id]); }
+  const on = await shown();
+  return guard(new Promise(res => {
+    const finish = ev => { if (ok.disabled) return; keyHandler = null; const values = {}; p.querySelectorAll('input[type=range]').forEach(r => values[r.dataset.id] = +r.value / 100); res({ values, inputs: { ...inputs }, rt: ev.timeStamp - on.actual, input: inputOf(ev), onset: on, t: ev.timeStamp }); };
+    ok.addEventListener('click', finish);
+    keyHandler = ev => { if (ev.key === 'Enter' && !ok.disabled) { ev.preventDefault(); finish(ev); } };
+  }));
+}
+/* ---------------- Rankings (1 = most suspicious; ties share a rank: 1, 2, 2, 4) ---------------- */
+// competition ranks from scores (higher score = more suspicious = smaller rank)
+function compRank(ids, score, tol = 1e-3) { const r = {}; for (const i of ids) { let c = 0; for (const j of ids) if (score[j] > score[i] + tol) c++; r[i] = 1 + c; } return r; }
+// competition ranks from raw rank choices (smaller = more suspicious)
+function normRank(ids, raw) { const r = {}; for (const i of ids) { let c = 0; for (const j of ids) if (raw[j] < raw[i]) c++; r[i] = 1 + c; } return r; }
+function rankStr(ids, ranks) {
+  const lv = [...new Set(ids.map(i => ranks[i]))].sort((a, b) => a - b);
+  return lv.map(l => ids.filter(i => ranks[i] === l).map(pname).join(' = ')).join(' > ');
+}
+function tauB(ids, r1, r2) {
+  let nc = 0, nd = 0, tx = 0, ty = 0;
+  for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) {
+    const x = Math.sign(r1[ids[a]] - r1[ids[b]]), y = Math.sign(r2[ids[a]] - r2[ids[b]]);
+    if (x === 0 && y === 0) continue; if (x === 0) tx++; else if (y === 0) ty++; else if (x === y) nc++; else nd++;
+  }
+  const d = Math.sqrt((nc + nd + tx) * (nc + nd + ty)); return d > 0 ? (nc - nd) / d : NaN;
+}
+let probeCounter = 0;
+// Ranking prompt: tap a rank number for every player; same number = tie
+async function askRanking(html, ids) {
+  const p = panel(); p.innerHTML = html; const n = ids.length, raw = {}, inputs = {}; let active = 0;
+  p.appendChild(el(`<div class="small muted">1 = most suspicious. Give the same number to players who are equally suspicious.${isTouch ? '' : ' Keys: letter to choose a player, then a number.'}</div>`));
+  const rows = ids.map((id, idx) => {
+    const r = el(`<div class="rk" data-id="${id}"><div class="who"><span class="mini" style="background:${COLORS[id]}">${id === 0 ? '★' : pname(id)}</span>${id === 0 ? 'You' : ''}</div><div class="rkb"></div></div>`);
+    const box = r.querySelector('.rkb');
+    for (let k = 1; k <= n; k++) { const b = el(`<button type="button">${k}</button>`); b.onclick = () => { set(id, k); active = idx; refresh(); }; box.appendChild(b); }
+    p.appendChild(r); return r;
+  });
+  const line = el('<div class="rkline">Ranking: —</div>'); p.appendChild(line);
+  const row = el('<div class="btnrow"></div>'); const ok = el(`<button class="btn primary" disabled>Submit<kbd>Enter</kbd></button>`); row.appendChild(ok); p.appendChild(row);
+  function set(id, k) { raw[id] = k; inputs[id] = lastInput; }
+  function refresh() {
+    rows.forEach((r, idx) => { const id = ids[idx]; r.classList.toggle('active', idx === active && !isTouch); r.querySelectorAll('.rkb button').forEach((b, k) => b.classList.toggle('on', raw[id] === k + 1)); });
+    const done = ids.every(i => raw[i] != null); ok.disabled = !done;
+    line.textContent = 'Ranking: ' + (done ? rankStr(ids, normRank(ids, raw)) : ids.filter(i => raw[i] != null).length + ' of ' + n + ' placed');
+  }
+  refresh();
+  // key handling is attached before the onset frame so no early key press is lost
+  let on = null, resolve; const result = new Promise(r => resolve = r);
+  const finish = ev => { if (ok.disabled || !on) return; keyHandler = null; resolve({ raw: { ...raw }, ranks: normRank(ids, raw), inputs: { ...inputs }, rt: ev.timeStamp - on.actual, input: inputOf(ev), onset: on, t: ev.timeStamp }); };
+  ok.addEventListener('click', finish);
+  {
+    keyHandler = ev => {
+      if (ev.key === 'Enter') { ev.preventDefault(); finish(ev); return; }
+      const K = ev.key.toUpperCase(); const id = K === 'Y' ? 0 : (K.length === 1 && K >= 'A' && K <= 'G' ? K.charCodeAt(0) - 64 : -1);
+      if (ids.includes(id)) { ev.preventDefault(); active = ids.indexOf(id); refresh(); return; }
+      const d = +ev.key; if (d >= 1 && d <= n) { ev.preventDefault(); set(ids[active], d); const nx = ids.findIndex(i => raw[i] == null); if (nx >= 0) active = nx; refresh(); }
+    };
+  }
+  on = await shown();
+  return guard(result);
+}
+async function showFeedback(html, good = null) {
+  const p = panel(); const fb = el(`<div class="fb ${good === true ? 'good' : good === false ? 'bad' : ''}">${html}</div>`);
+  p.querySelectorAll('input, .rkb button').forEach(e => e.disabled = true);
+  p.querySelectorAll('.btnrow').forEach(b => b.remove()); p.appendChild(fb);
+  const row = el('<div class="btnrow"></div>'); const b = el('<button class="btn primary">Continue<kbd>Space</kbd></button>'); row.appendChild(b); p.appendChild(row);
+  return guard(new Promise(res => { const f = () => { keyHandler = null; res(); }; b.onclick = f; keyHandler = ev => { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); f(); } }; }));
+}
+const pct = v => Math.round(v * 100) + '%';
+const showFb = () => G.isPractice || S.feedback;
+
+/* ---------------- Pause / visibility / end ---------------- */
+function togglePause() { if (paused) resume(); else pause('manual'); }
+function pause(reason) {
+  if (paused || SESSION.ended) return;
+  if (!['round', 'break', 'instructions'].includes(currentPhase)) return;
+  paused = true;
+  logRow({ event: 'pause', detail: reason, response_t: performance.now() });
+  if (inRound && abortCtl) abortCtl.reject(new Abort('pause'));
+  savedKeyHandler = inRound ? null : keyHandler; keyHandler = null;
+  const o = $('#overlay'), c = $('#overlayCard');
+  c.innerHTML = `<h2>Paused</h2><p class="muted">${reason === 'hidden' ? 'The game paused because the tab was hidden.' : 'Take your time.'}${inRound ? '<br>The current round will restart from its beginning.' : ''}</p><div class="btnrow"><button class="btn primary" id="resumeBtn">Resume<kbd>P</kbd></button></div>`;
+  o.style.display = 'flex'; $('#resumeBtn').onclick = resume;
+}
+let resumeWaiter = null, savedKeyHandler = null;
+function resume() {
+  if (!paused) return; paused = false; $('#overlay').style.display = 'none';
+  if (savedKeyHandler) { keyHandler = savedKeyHandler; savedKeyHandler = null; }
+  logRow({ event: 'resume', response_t: performance.now() });
+  if (resumeWaiter) { const r = resumeWaiter; resumeWaiter = null; r(); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause('hidden'); });
+$('#pauseBtn').onclick = () => togglePause();
+$('#endBtn').onclick = () => {
+  const o = $('#overlay'), c = $('#overlayCard'); const wasPaused = paused;
+  if (!paused) pause('end-confirm');
+  c.innerHTML = `<h2>End the session?</h2><p class="muted">Your data so far will be saved and downloaded.</p><div class="btnrow"><button class="btn" id="noEnd">Keep playing</button><button class="btn fail" id="yesEnd">End session</button></div>`;
+  o.style.display = 'flex';
+  $('#noEnd').onclick = () => { if (paused) resume(); else o.style.display = 'none'; };
+  $('#yesEnd').onclick = () => { $('#overlay').style.display = 'none'; paused = false; endSession('ended_early'); };
+};
+
+/* ---------------- Landing (HQ) ---------------- */
+function landingScreen() {
+  currentPhase = 'setup'; document.body.classList.add('hq'); $('#top').classList.add('hidden');
+  scr.innerHTML = `
+  <div class="hqwrap">
+    <div class="hqtop"><span>DEPT. OF INTERNAL AFFAIRS</span><span>FILE MC-${String(Math.floor(Math.random() * 9000) + 1000)}</span></div>
+    <div class="shades" aria-hidden="true">
+      <svg viewBox="0 0 220 70" width="200"><path d="M6 14 H214" stroke="#d9dde3" stroke-width="5" stroke-linecap="round"/><path d="M14 14 h82 c0 30 -10 44 -42 44 c-30 0 -40 -16 -40 -44z" fill="#0b0d10" stroke="#d9dde3" stroke-width="4"/><path d="M124 14 h82 c0 28 -10 44 -40 44 c-32 0 -42 -14 -42 -44z" fill="#0b0d10" stroke="#d9dde3" stroke-width="4"/><path d="M96 18 q14 -8 28 0" fill="none" stroke="#d9dde3" stroke-width="4"/><path d="M30 22 l18 0" stroke="#3a4250" stroke-width="5" stroke-linecap="round"/><path d="M140 22 l18 0" stroke="#3a4250" stroke-width="5" stroke-linecap="round"/></svg>
+    </div>
+    <h1 class="hqtitle" aria-label="The Molecule">THE <span class="hid">MOLE</span>CULE</h1>
+    <div class="hqsub">There is a <b>Mole</b> in the agency.</div>
+    <p class="hqbrief">You and your fellow agents run missions. Chips are played face-down. Only the number of failures is ever revealed. Watch what the others do, work out what <i>they</i> know, and find the Mole before the operation is compromised.</p>
+    <label class="hqid">AGENT ID <input type="text" id="l_pid" placeholder="e.g. P001" autocomplete="off"></label>
+    <div class="hqopts">
+      <button class="hqopt" id="quickBtn"><span class="tag">STANDARD</span><span class="h">Standard mission</span><span class="d">${DEFAULTS.nPlayers} players · ${DEFAULTS.nGames} games · ${Math.round(DEFAULTS.accident * 100)}% accidents · eject vote every round · no peeks</span><span class="go">Begin briefing →${isTouch ? '' : '<kbd>Enter</kbd>'}</span></button>
+      <button class="hqopt alt" id="customBtn"><span class="tag">CLEARANCE REQUIRED</span><span class="h">Custom mission</span><span class="d">Set players, fail and accident rates, peeks, roles, questions…</span><span class="go">Open mission file →</span></button>
+    </div>
+    <div class="hqfoot"><a href="a-gentle-mole.html" style="color:#8a94a1">Two-player game: A Gentle Mole →</a> &nbsp;·&nbsp; CLASSIFIED · Nothing is uploaded</div>
+  </div>`;
+  const pidIn = $('#l_pid'); pidIn.value = S.pid || '';
+  const quick = () => { S = { ...DEFAULTS, ...PRESET_STANDARD, pid: pidIn.value.trim() }; PRESET = 'standard'; launch(); };
+  $('#quickBtn').onclick = quick;
+  $('#customBtn').onclick = () => { S.pid = pidIn.value.trim(); keyHandler = null; setupScreen(); $('#s_pid').value = S.pid; };
+  keyHandler = e => { if (e.key === 'Enter') { e.preventDefault(); quick(); } };
+}
+/* ---------------- Setup screen ---------------- */
+function setupScreen() {
+  currentPhase = 'setup'; document.body.classList.remove('hq');
+  let bk = null; try { bk = JSON.parse(localStorage.getItem('insidejob_backup') || 'null'); } catch (e) { }
+  scr.innerHTML = `
+  <div class="card"><div class="stamp">Custom mission</div><h1>The Molecule<span class="muted" style="font-weight:400"></span></h1>
+  <p class="muted small">Mission parameters (experimenter settings). Defaults are the standard values.</p>
+  <div class="grid2">
+    <label class="f">Participant ID<input type="text" id="s_pid" placeholder="e.g. P001" autocomplete="off"></label>
+    <label class="f">Seed <span class="h">blank = random; same seed = same games</span><input type="text" id="s_seed"></label>
+    <label class="f">Players (incl. you)<select id="s_nPlayers">${[4, 5, 6, 7, 8].map(n => `<option>${n}</option>`).join('')}</select></label>
+    <label class="f">Team size<select id="s_teamSize"><option value="auto">auto (2 if ≤5 players, else 3)</option><option>2</option><option>3</option><option>4</option></select></label>
+    <label class="f">Mole fail rate <span class="h">chance a bot Mole fails when on a team; bots assume this for any Mole</span><input type="number" id="s_moleFail" min="0" max="1" step="0.05"></label>
+    <label class="f">Accident rate <span class="h">chance an agent's chip fails by accident</span><input type="number" id="s_accident" min="0" max="0.5" step="0.05"></label>
+    <label class="f">Your role<select id="s_roleMode"><option value="agent">Agent every game</option><option value="mole">Mole every game</option><option value="alternate">Alternate (Agent first)</option><option value="random">Random each game</option></select></label>
+    <label class="f">Games (blocks)<input type="number" id="s_nGames" min="1" max="20"></label>
+    <label class="f">Max rounds per game (trials)<input type="number" id="s_maxRounds" min="3" max="20"></label>
+    <label class="f">Fails for the Mole to win<input type="number" id="s_failsToWin" min="1" max="10"></label>
+    <label class="f">Eject vote every … rounds<input type="number" id="s_ejectEvery" min="1" max="10"></label>
+    <label class="f">Bots withhold their vote when no one's suspicion is above … <span class="h">used only when withholding is allowed (0–1)</span><input type="number" id="s_abstainBar" min="0" max="1" step="0.05"></label>
+    <label class="f">Mission log during play <span class="h">memory load: the full log, only the last few missions, or none</span><select id="s_logMode"><option value="full">Full log</option><option value="last">Last few missions only</option><option value="none">Hidden</option></select></label>
+    <label class="f">Missions shown when limited <span class="h">used only with "Last few missions only"</span><input type="number" id="s_logLast" min="1" max="10"></label>
+    <label class="f">Peek chance per round<input type="number" id="s_peekProb" min="0" max="1" step="0.1"></label>
+    <label class="f">Suspicion ratings (as Agent)<select id="s_ratingMode"><option value="every">every round</option><option value="eject">eject rounds only</option><option value="off">off</option></select></label>
+    <label class="f">Answer format for suspicion questions<select id="s_answerFormat"><option value="rank">ranking (ties allowed)</option><option value="percent">percent sliders</option></select></label>
+    <label class="f">Belief probes per round<select id="s_probesPerRound"><option>0</option><option>1</option><option>2</option></select></label>
+    <label class="f">Bot decision sharpness (β) <span class="h">higher = bots act more strictly on beliefs</span><input type="number" id="s_beta" min="0" max="30" step="1"></label>
+    <div>
+      <label class="tg"><input type="checkbox" id="s_leaderPicks"> Leader picks the team (off = random teams)</label>
+      <label class="tg"><input type="checkbox" id="s_abstain"> Players may withhold their eject vote</label>
+      <label class="tg"><input type="checkbox" id="s_peekVisible"> Show you what bots see when they peek</label>
+      <label class="tg"><input type="checkbox" id="s_predictQs"> Ask prediction questions (who a bot will vote for; what a bot saw when it peeked)</label>
+      <label class="tg"><input type="checkbox" id="s_practice"> Practice game(s) with feedback</label>
+      <label class="tg"><input type="checkbox" id="s_feedback"> Feedback during test games</label>
+    </div>
+  </div>
+  <div class="btnrow"><button class="btn" id="backBtn">← Back</button><button class="btn primary" id="startBtn">Start mission<kbd>Enter</kbd></button></div>
+  ${bk && bk.rows && bk.rows.length ? `<p class="small muted">A backup from a previous session (${bk.pid || 'anon'}, ${bk.rows.length} rows) is stored in this browser. <button class="btn sm" id="bkBtn">Download backup</button></p>` : ''}
+  </div>`;
+  for (const k in DEFAULTS) { const i = $('#s_' + k); if (!i) continue; if (i.type === 'checkbox') i.checked = S[k]; else i.value = S[k]; }
+  if (bk && $('#bkBtn')) $('#bkBtn').onclick = () => download(`themolecule_backup_${bk.pid || 'anon'}_${bk.id}.csv`, csvOf(bk.rows));
+  const go = () => {
+    for (const k in DEFAULTS) { const i = $('#s_' + k); if (!i) continue; S[k] = i.type === 'checkbox' ? i.checked : (typeof DEFAULTS[k] === 'number' ? +i.value : i.value); }
+    PRESET = 'custom'; launch();
+  };
+  $('#startBtn').onclick = go;
+  $('#backBtn').onclick = () => { keyHandler = null; landingScreen(); };
+  keyHandler = e => { if (e.key === 'Enter' && !e.target.matches('select')) { e.preventDefault(); go(); } };
+}
+function launch() {
+    S.nPlayers = Math.max(4, Math.min(8, S.nPlayers | 0)); S.moleFail = Math.max(0, Math.min(1, S.moleFail)); S.accident = Math.max(0, Math.min(0.5, S.accident));
+    S.nGames = Math.max(1, S.nGames | 0); S.maxRounds = Math.max(3, S.maxRounds | 0); S.failsToWin = Math.max(1, S.failsToWin | 0); S.ejectEvery = Math.max(1, S.ejectEvery | 0); S.abstainBar = Math.max(0, Math.min(1, +S.abstainBar || 0)); S.logLast = Math.max(1, S.logLast | 0); if (!['full', 'last', 'none'].includes(S.logMode)) S.logMode = 'full';
+    S.probesPerRound = +S.probesPerRound;
+    if (S.seed === '') S.seed = String(Math.floor(Math.random() * 1e9));
+    let h = 2166136261; for (const ch of String(S.seed)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    rng = makeRng(h); srng = makeRng(h ^ 0x9e3779b9);
+    SESSION.id = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-') + '-' + Math.floor(Math.random() * 1e4);
+    SESSION.start = performance.now();
+    keyHandler = null; document.body.classList.remove('hq'); runSession();
+}
+
+/* ---------------- Instructions ---------------- */
+function demoTokens(list) { return `<div class="demo">${list.map(([n, c]) => `<div class="tok"><div class="av" style="background:${c}">${n}</div></div>`).join('')}</div>`; }
+async function instructions(kind) {
+  currentPhase = 'instructions';
+  $('#top').classList.add('hidden');
+  const k = teamSizeFor(S.nPlayers), s = Math.round(S.moleFail * 100), e = Math.round(S.accident * 100);
+  const pages = kind === 'mole' ? [
+    `<h2>This game, you are the Mole</h2><p>You win if <b>${S.failsToWin} missions fail</b> before you are ejected.</p>
+     <p>When you are on a team, you <b>choose</b> your chip: <b>pass</b> or <b>fail</b>.</p>
+     <p>The bots don't know you're the Mole. They reason carefully: they assume the Mole fails about <b>${s}%</b> of the time, that agents fail by accident <b>${e}%</b> of the time, and each bot knows its own chips${S.peekProb > 0 ? ' and anything it has peeked at' : ''}.</p>
+     <p><b>Tip:</b> fail when the blame can land on someone else; pass when the others would know it was you.</p>
+     <p>We'll sometimes ask how a bot <b>ranks everyone, including you</b>, by suspicion.</p>`
+  ] : [
+    `<h2>The Molecule</h2>${demoTokens([['★', COLORS[0]], ['A', COLORS[1]], ['B', COLORS[2]], ['C', COLORS[3]], ['D', COLORS[4]]].slice(0, S.nPlayers))}
+     <p>You and ${S.nPlayers - 1} bots are a team of agents. <b>One of you is secretly the Mole.</b></p>
+     <p>Each round, ${S.leaderPicks ? 'a leader (👑, rotating) picks' : 'the game picks'} a team of <b>${k}</b> for a mission.</p>`,
+    `<h2>Missions</h2><div class="demo"><div class="chip p">✓</div><div class="chip f">✗</div><div class="chip">?</div></div>
+     <p>Each team member secretly plays a chip. Chips are shuffled, then flipped, so you see <b>how many failed</b>, not who failed them.</p>
+     <ul><li>Agents try to pass, but a chip fails <b>by accident ${e}%</b> of the time.</li>
+     <li>A bot Mole fails <b>${s}%</b> of the time (and passes otherwise, to blend in).</li></ul>${S.logMode === 'none' ? '<p>📋 In this game the <b>mission log is hidden</b>: you will need to remember past missions yourself.</p>' : S.logMode === 'last' ? `<p>📋 The mission log shows only the <b>last ${S.logLast} mission${S.logLast > 1 ? 's' : ''}</b>: you will need to remember earlier ones yourself.</p>` : ''}`,
+    `<h2>Peeks and votes</h2>
+     ${S.peekProb > 0 ? `<p>👁 Sometimes a randomly chosen player (anyone, including the Mole) secretly <b>peeks</b> at one team member's chip. Everyone sees <i>who</i> peeked at <i>whom</i>; ${S.peekVisible ? 'you also see what they saw.' : 'only the peeker sees the chip.'}</p>` : ''}
+     <p>Every ${S.ejectEvery} rounds, everyone votes to <b>eject</b> a player. Most votes is ejected and their role is revealed (a tie ejects nobody).${S.abstain ? ' Anyone may <b>withhold</b> their vote instead; withheld votes don\'t count, and if everyone withholds, nobody is ejected.' : ''}</p>
+     <p><b>Agents win</b> by ejecting the Mole, or if fewer than ${S.failsToWin} missions fail in ${S.maxRounds} rounds. <b>The Mole wins</b> at ${S.failsToWin} failed missions, or if ejections leave only the Mole and one agent.</p>`,
+    `<h2>Thinking like the others</h2>
+     <p>The bots reason carefully from what <b>they</b> know. Each bot knows its own chips${S.peekProb > 0 ? ' and its own peeks' : ''}, so its suspicions can differ from yours. Leaders pick players they trust; voters pick players they suspect.</p>
+     ${S.ratingMode === 'off' && !(+S.probesPerRound) ? '' : `<p>${S.answerFormat === 'rank' ? `We'll ask you to <b>rank</b> players by suspicion: your own ranking, and <b>"If C is an agent, how would C rank everyone?"</b> Players can share a rank (e.g. 1: A, 2: B and C, 4: D).` : `We'll ask questions like <b>"If C is an agent, how likely does C think B is the Mole?"</b>`} Answer from <b>C's point of view</b>: C knows C isn't the Mole and knows its own chips, but not yours.</p>`}
+     <p class="muted small">Controls: tap the buttons${isTouch ? '' : ', or use the keys shown'}. Pause any time with ⏸${isTouch ? '' : ' or P'}.</p>`
+  ];
+  scr.innerHTML = `<div class="card ins" id="panel"></div>`;
+  for (let i = 0; i < pages.length; i++) {
+    const r = await cont(pages[i] + `<p class="small muted">${i + 1} / ${pages.length}</p>`, i === pages.length - 1 ? 'Start' : 'Next');
+    logRow({ event: 'instructions', detail: kind + ' page ' + (i + 1), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+  }
+}
+
+/* ---------------- Game flow ---------------- */
+function newGame(idx, isPractice, role) {
+  const N = S.nPlayers;
+  const players = Array.from({ length: N }, (_, i) => ({ id: i, name: pname(i), color: COLORS[i] }));
+  const g = {
+    idx, isPractice, role, N, players, mole: role === 'mole' ? 0 : 1 + rint(N - 1), alive: new Array(N).fill(true),
+    round: 0, fails: 0, missions: [], ejections: [], leaderSeat: rint(N), maxRounds: isPractice ? Math.min(5, S.maxRounds) : S.maxRounds,
+    pendingPeeks: [], over: false, outcome: null, winner: null, curMission: null, smc: null, analysis: { rounds: [], decisions: [] }
+  };
+  if (role === 'agent') smcInit(g);
+  return g;
+}
+function gameScreen() {
+  scr.innerHTML = `<div id="game">
+    <div class="card" id="boardCard" style="padding:8px 10px"><div id="board"></div><div id="chips"></div><div id="resultLine"></div></div>
+    <div class="card" id="panel"></div>
+    <div class="card" id="histCard" style="padding:10px"><div class="small muted" style="margin-bottom:4px">Mission log</div><div id="history"></div></div></div>`;
+  $('#top').classList.remove('hidden');
+  renderBoard(); renderHistory(); updateTop();
+}
+
+async function playGame(g) {
+  G = g; currentPhase = 'round'; gameScreen();
+  logRow({ event: 'game_start', detail: `mole=${pname(g.mole)}` });
+  while (!g.over) {
+    g.round++;
+    if (g.round > g.maxRounds) { finishGame('agents', 'rounds_survived'); break; }
+    roundAttempt = 0;
+    const snap = structuredClone(g), rs = rng.state, ss = srng.state, nRows = SESSION.rows.length;
+    for (; ;) {
+      newAbortCtl(); inRound = true;
+      try { await playRound(); inRound = false; abortCtl = null; break; }
+      catch (err) {
+        inRound = false; abortCtl = null;
+        if (!(err instanceof Abort)) throw err;
+        if (SESSION.ended) return;
+        // mark rows of the aborted attempt, restore round-start state, wait for resume, restart
+        for (let i = nRows; i < SESSION.rows.length; i++) if (SESSION.rows[i]._inRound && SESSION.rows[i].attempt === roundAttempt && !['pause', 'resume'].includes(SESSION.rows[i].event)) SESSION.rows[i].aborted = 1;
+        Object.assign(g, structuredClone(snap)); rng.state = rs; srng.state = ss; G = g;
+        if (paused) await new Promise(r => resumeWaiter = r);
+        if (SESSION.ended) return;
+        roundAttempt++;
+        logRow({ event: 'round_restart', detail: 'restart after pause' });
+        gameScreen();
+      }
+    }
+    backup();
+  }
+}
+
+async function playRound() {
+  const g = G, N = g.N, alive = aliveIds(g), k = teamSizeFor(alive.length);
+  const nM = g.missions.length, nE = g.ejections.length;
+  updateTop(); $('#chips').innerHTML = ''; $('#resultLine').textContent = '';
+  const M = { idx: nM, round: g.round, leader: -1, team: [], chips: new Int8Array(N).fill(-1), nFail: 0, peek: null, aliveAtStart: alive.slice(), nEjBefore: nE };
+  g.curMission = M;
+
+  /* 1. Team */
+  let teamOnset = null;
+  if (S.leaderPicks) {
+    const seats = []; for (let i = 0; i < N; i++) seats.push((g.leaderSeat + i) % N);
+    const leader = seats.find(i => g.alive[i]); g.leaderSeat = (leader + 1) % N; M.leader = leader;
+    renderBoard();
+    if (leader === 0) {
+      const r = await askPlayers(`<h2>You're the leader 👑</h2><p class="prompt">Pick <b>${k}</b> players for the mission (you can include yourself).</p>`, alive, k);
+      M.team = r.ids;
+      const ev = evalTeam(g, M.team, alive, k); addDecision(g, ev);
+      logRow({ event: 'team_pick', ...evalFields(ev), actor: 'You', response: M.team.map(pname).join(' '), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, leader: 'You', team: M.team.map(pname).join(' ') });
+    } else {
+      const bel = actingBelief(g, leader, nM, nE);
+      M.team = teamPickSample(leader, k, alive, bel);
+      panel().innerHTML = `<h2>Round ${g.round}</h2><p class="prompt"><b>${pname(leader)}</b> is the leader and picks the team…</p>`;
+      await sleep(dur(500));
+      for (let i = 1; i <= M.team.length; i++) { g.curMission = { ...M, team: M.team.slice(0, i) }; renderBoard(); await sleep(dur(350)); }
+      g.curMission = M;
+      logRow({ event: 'team_pick', actor: pname(leader), response: M.team.map(pname).join(' '), leader: pname(leader), team: M.team.map(pname).join(' '), detail: 'bot' });
+      for (const pp of g.pendingPeeks) if (pp.peeker === leader) pp.actions++;
+    }
+  } else {
+    M.team = shuffle(alive).slice(0, k);
+    logRow({ event: 'team_pick', actor: 'random', response: M.team.map(pname).join(' '), team: M.team.map(pname).join(' ') });
+  }
+  renderBoard();
+  smcTeam(g, { ...M });
+
+  /* 2. Chips */
+  for (const j of M.team) if (j !== 0) M.chips[j] = (j === g.mole) ? (rng.next() < S.moleFail ? 1 : 0) : (rng.next() < S.accident ? 1 : 0);
+  const youOn = M.team.includes(0);
+  if (youOn && g.role === 'agent') {
+    const r = await askButtons(`<h2>You're on the mission</h2><p class="prompt">Play your chip face-down. Agents always try to pass.</p>`, [{ label: 'Play chip', key: 'Space', keyLabel: 'Space', value: 'play', cls: 'primary' }]);
+    M.chips[0] = rng.next() < S.accident ? 1 : 0;
+    panel().innerHTML = `<h2>Your chip</h2><div class="demo"><div class="chip ${M.chips[0] ? 'f' : 'p'}">${M.chips[0] ? '✗' : '✓'}</div></div><p class="prompt">${M.chips[0] ? '<b>Accident!</b> Your chip failed. Only you know this.' : 'Your chip passed.'}</p>`;
+    const on = await shown();
+    logRow({ event: 'chip', actor: 'You', response: M.chips[0] ? 'fail' : 'pass', detail: M.chips[0] ? 'accident' : '', rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, team: M.team.map(pname).join(' ') });
+    await sleep(dur(M.chips[0] ? 1600 : 900));
+  } else if (youOn && g.role === 'mole') {
+    // counterfactual beliefs of each bot about you after a pass vs a fail (given the others' actual chips)
+    const cf = v => { const ch = M.chips.slice(); ch[0] = v; const nF = M.team.reduce((a, j) => a + ch[j], 0); const gg = { ...g, missions: g.missions.concat([{ ...M, chips: ch, nFail: nF }]) }; return alive.filter(b => b !== 0).map(b => pname(b) + ':' + r3(beliefAt(gg, b, nM + 1, nE)[0])).join('|'); };
+    const cfP = cf(0), cfF = cf(1);
+    IJ.debug.prompt = { type: 'chip', cfP, cfF };
+    const r = await askButtons(`<h2>You're on the mission</h2><p class="prompt">You're the Mole. Choose your chip.</p>`, [{ label: '✓ Pass', key: '1', value: 0, cls: 'pass' }, { label: '✗ Fail', key: '2', value: 1, cls: 'fail' }]);
+    const ev = evalChip(g, M, r.value, alive); addDecision(g, ev);
+    M.chips[0] = r.value;
+    logRow({ event: 'chip', actor: 'You', response: r.value ? 'fail' : 'pass', ...evalFields(ev), probe_id: 'choice', cf_pass: cfP, cf_fail: cfF, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, team: M.team.map(pname).join(' ') });
+  } else {
+    panel().innerHTML = `<h2>Mission ${g.round}</h2><p class="prompt">Team ${M.team.map(pname).join(', ')} is playing chips…</p>`;
+    await sleep(dur(700));
+  }
+
+  /* 3. Reveal (rAF-locked flips) */
+  M.nFail = M.team.reduce((a, j) => a + M.chips[j], 0);
+  const shuffled = shuffle(M.team.map(j => M.chips[j]));
+  panel().innerHTML = `<h2>Reveal</h2><p class="prompt">The chips are shuffled and flipped…</p>`;
+  setChips(M.team.length);
+  const flips = await scheduleFrames(shuffled.length, dur(450), i => flipChip(i, shuffled[i]));
+  g.missions.push(M); g.fails += M.nFail > 0 ? 1 : 0;
+  $('#resultLine').innerHTML = M.nFail ? `<span style="color:var(--fail)">${M.nFail} fail${M.nFail > 1 ? 's' : ''} — mission failed</span>` : `<span style="color:var(--pass)">0 fails — mission succeeded</span>`;
+  updateTop();
+  logRow({ event: 'reveal', team: M.team.map(pname).join(' '), leader: pname(M.leader), chips: M.team.map(j => pname(j) + ':' + (M.chips[j] ? 'F' : 'P')).join(' '), n_fail: M.nFail, fails_total: g.fails,
+    onset_intended: flips.map(f => r3(f.intended)).join('|'), onset_actual: flips.map(f => r3(f.actual)).join('|'), detail: 'flip order ' + shuffled.map(v => v ? 'F' : 'P').join('') });
+
+  /* 4. Peek */
+  if (rng.next() < S.peekProb) {
+    const peeker = alive[rint(alive.length)], targets = M.team.filter(j => j !== peeker);
+    if (targets.length) {
+      const target = targets[rint(targets.length)];
+      M.peek = { peeker, target, chip: M.chips[target], visible: peeker === 0 || S.peekVisible };
+      if (M.peek.peeker !== 0 && !M.peek.visible && g.role === 'agent' && M.nFail > 0) g.pendingPeeks.push({ mi: M.idx, peeker, target, actions: 0, round: g.round });
+    }
+  }
+  smcMission(g, M);
+  renderHistory();
+  if (g.fails >= S.failsToWin) {
+    await sleep(dur(700));
+    if (M.peek) logRow({ event: 'peek', actor: pname(M.peek.peeker), target: pname(M.peek.target), peek_peeker: pname(M.peek.peeker), peek_target: pname(M.peek.target), peek_chip: M.peek.chip ? 'F' : 'P', peek_visible: +M.peek.visible, detail: 'not shown (game over)' });
+    finishGame('mole', 'fails_reached'); return;
+  }
+  if (M.peek) {
+    const P = M.peek; const youSee = P.visible;
+    const txt = P.peeker === 0 ? `You secretly peek at <b>${pname(P.target)}</b>'s chip: <b>${P.chip ? '✗ FAIL' : '✓ PASS'}</b>.` :
+      `👁 <b>${pname(P.peeker)}</b> secretly peeked at <b>${pname(P.target)}</b>'s chip.` + (youSee ? ` It was <b>${P.chip ? '✗ FAIL' : '✓ PASS'}</b>.` : ' You don\'t see what they saw.');
+    const r = await cont(`<h2>Peek</h2><p class="prompt">${txt}</p>`);
+    logRow({ event: 'peek', actor: pname(P.peeker), target: pname(P.target), peek_peeker: pname(P.peeker), peek_target: pname(P.target), peek_chip: P.chip ? 'F' : 'P', peek_visible: +P.visible, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+  } else {
+    await sleep(dur(800));
+  }
+
+  const ejectRound = g.round % S.ejectEvery === 0;
+  /* 5. Probes */
+  await probes(ejectRound);
+
+  /* 6. Eject vote */
+  if (ejectRound) await ejectVote();
+  if (!g.over && g.round >= g.maxRounds) finishGame('agents', 'rounds_survived');
+}
+
+/* ---------------- Decision evaluation (judged from your information at the time) ---------------- */
+function combos(arr, k) { const out = []; const rec = (i, cur) => { if (cur.length === k) { out.push(cur.slice()); return; } for (let j = i; j < arr.length; j++) { cur.push(arr[j]); rec(j + 1, cur); cur.pop(); } }; rec(0, []); return out; }
+const gradeOf = (v, best, okTol, higherBetter = false) => { const d = higherBetter ? best - v : v - best; return d <= 0.02 ? 'best' : d <= okTol ? 'ok' : 'poor'; };
+function pubAfterFail(g, team) {
+  const ch = new Int8Array(g.N).fill(-1); team.forEach(j => ch[j] = 0);
+  const gg = { ...g, missions: g.missions.concat([{ team, chips: ch, nFail: 1, peek: null }]) };
+  return beliefAt(gg, -1, g.missions.length + 1, g.ejections.length)[0];
+}
+function evalTeam(g, team, alive, k) {
+  const bots = alive.filter(j => j !== 0);
+  if (g.role === 'agent') {
+    const full = idealFull(g), risk = team.filter(j => j !== 0).reduce((a, j) => a + full[j], 0);
+    const sorted = bots.slice().sort((a, b) => full[a] - full[b]), bestTeam = [0].concat(sorted.slice(0, k - 1));
+    const best = bestTeam.filter(j => j !== 0).reduce((a, j) => a + full[j], 0), grade = gradeOf(risk, best, 0.15);
+    return { kind: 'Team pick', value: risk, best, grade, chose: team.map(pname).join(' '), bestChoice: bestTeam.map(pname).join(' '),
+      text: `chance the Mole is on your team ${pct(risk)}; lowest possible ${pct(best)}`, truth: team.includes(g.mole) ? 'Mole was on the team' : 'Mole not on the team' };
+  }
+  // Mole: you need to be on the team; the best team leaves you least suspected (publicly) if it fails
+  const opts = combos(bots, k - 1).map(c => ({ team: [0].concat(c), v: pubAfterFail(g, [0].concat(c)) })).sort((a, b) => a.v - b.v);
+  const best = opts[0];
+  if (!team.includes(0)) return { kind: 'Team pick', value: NaN, best: best.v, grade: 'poor', chose: team.map(pname).join(' '), bestChoice: best.team.map(pname).join(' '), text: "you left yourself off, so you can't sabotage this mission", truth: '' };
+  const v = pubAfterFail(g, team);
+  return { kind: 'Team pick', value: v, best: best.v, grade: gradeOf(v, best.v, 0.1), chose: team.map(pname).join(' '), bestChoice: best.team.map(pname).join(' '),
+    text: `if it fails, public suspicion of you ${pct(v)}; best team ${pct(best.v)}`, truth: '' };
+}
+// Mole chip: judged assuming the other chips pass (you can't see them)
+function evalChip(g, M, choice, alive) {
+  const bots = alive.filter(j => j !== 0), nM = g.missions.length, nE = g.ejections.length;
+  const ch = M.chips.slice(); M.team.forEach(j => ch[j] = 0); ch[0] = 1;
+  const gg = { ...g, missions: g.missions.concat([{ ...M, chips: ch, nFail: 1 }]) };
+  let exposedBy = 0; const after = {};
+  for (const b of bots) { const bb = beliefAt(gg, b, nM + 1, nE); after[b] = bb[0]; let top = true; for (let j = 0; j < g.N; j++) if (j !== 0 && bb[j] > bb[0] + 1e-9) top = false; if (top) exposedBy++; }
+  const exposed = exposedBy > bots.length / 2, wins = g.fails + 1 >= S.failsToWin;
+  const bestC = wins ? 1 : exposed ? 0 : 1;
+  let text, grade;
+  if (choice === 1) { grade = bestC === 1 ? 'best' : 'poor'; text = wins ? 'winning fail' : exposed ? `risky: after a fail, ${exposedBy} of ${bots.length} bots would suspect you most` : `good sabotage: only ${exposedBy} of ${bots.length} bots would suspect you most`; }
+  else { grade = bestC === 0 ? 'best' : wins ? 'poor' : 'ok'; text = wins ? 'missed the winning fail' : exposed ? `good hide: a fail would make ${exposedBy} of ${bots.length} bots suspect you most` : `missed chance: a fail was fairly safe (${exposedBy} of ${bots.length} bots would suspect you most)`; }
+  return { kind: 'Chip', value: choice, best: bestC, grade, chose: choice ? 'fail' : 'pass', bestChoice: bestC ? 'fail' : 'pass', text, truth: '', exposedBy };
+}
+function evalVote(g, target, alive, probs) {
+  if (target === -1) {
+    const cands = alive.filter(j => j !== 0);
+    if (g.role === 'agent') {
+      // withholding is sensible only when nobody stands out (top suspect below the bots' withholding bar)
+      const full = idealFull(g), bestT = cands.reduce((a, b) => full[b] > full[a] ? b : a), top = full[bestT];
+      return { kind: 'Vote', value: NaN, best: top, grade: top < S.abstainBar ? 'best' : top < 0.5 ? 'ok' : 'poor', chose: 'withheld', bestChoice: top < S.abstainBar ? 'withhold' : pname(bestT),
+        text: `you withheld; top suspect ${pname(bestT)} was at ${pct(top)}`, truth: '' };
+    }
+    const ev = {}; cands.forEach(j => ev[j] = 0); for (const b in probs) for (const j in probs[b]) if (+j > 0) ev[j] += probs[b][j];
+    const bestT = cands.reduce((a, b) => ev[b] > ev[a] ? b : a);
+    return { kind: 'Vote', value: NaN, best: ev[bestT], grade: 'ok', chose: 'withheld', bestChoice: pname(bestT),
+      text: `you withheld; joining the bots on ${pname(bestT)} (${ev[bestT].toFixed(1)} expected votes) could eject an agent`, truth: '' };
+  }
+  if (g.role === 'agent') {
+    const full = idealFull(g), cands = alive.filter(j => j !== 0); const bestT = cands.reduce((a, b) => full[b] > full[a] ? b : a);
+    return { kind: 'Vote', value: full[target], best: full[bestT], grade: gradeOf(full[target], full[bestT], full[bestT] / 2, true), chose: pname(target), bestChoice: pname(bestT),
+      text: `you voted for a ${pct(full[target])} suspect; top suspect ${pname(bestT)} ${pct(full[bestT])}`, truth: target === g.mole ? 'voted for the Mole' : 'not the Mole' };
+  }
+  const ev = {}; alive.forEach(j => ev[j] = 0); for (const b in probs) for (const j in probs[b]) ev[j] += probs[b][j];
+  const cands = alive.filter(j => j !== 0); const bestT = cands.reduce((a, b) => ev[b] > ev[a] ? b : a);
+  return { kind: 'Vote', value: ev[target], best: ev[bestT], grade: gradeOf(ev[target], ev[bestT], ev[bestT] / 2, true), chose: pname(target), bestChoice: pname(bestT),
+    text: `the bots were expected to give ${pname(target)} ${ev[target].toFixed(1)} votes; most for ${pname(bestT)} (${ev[bestT].toFixed(1)})`, truth: '' };
+}
+const evalFields = e => ({ opt_value: e.value, opt_best: e.best, opt_grade: e.grade, detail: e.text + (e.truth ? '; ' + e.truth : '') + `; best=${e.bestChoice}` });
+function addDecision(g, e) { g.analysis.decisions.push({ round: g.round, ...e }); }
+
+/* ---------------- Fair benchmark for "what does X believe?" ----------------
+   X's belief depends on things you can't see (X's own chips, X's peeks). The fair answer is
+   X's belief averaged over every hidden history consistent with YOUR information, assuming X is an agent. */
+function fairBelief(g, x) {
+  return g.role === 'agent' ? fairBeliefAgent(g, x) : fairBeliefMole(g, x);
+}
+// Agent: average X's honest-perspective belief over particles in which X is not the Mole
+function fairBeliefAgent(g, x) {
+  if (!g.smc) return beliefAt(g, x);
+  const w = smcWeights(g), N = g.N, out = new Float64Array(N); let tot = 0;
+  g.smc.parts.forEach((p, i) => { if (p.m === x || !(w[i] > 0)) return; const row = smcRow(g, p, x); for (let h = 0; h < N; h++) out[h] += w[i] * row[h]; tot += w[i]; });
+  if (!(tot > 0)) return beliefAt(g, x);
+  for (let h = 0; h < N; h++) out[h] /= tot; return out;
+}
+// Mole: you know everyone else is an agent, so other fails are accidents. Enumerate X's unseen chips.
+function fairBeliefMole(g, x) {
+  const e = clampP(S.accident), N = g.N;
+  const per = g.missions.map(M => {
+    const rel = [];
+    if (M.chips[x] >= 0) rel.push(x);
+    if (M.peek && M.peek.peeker === x && M.peek.target !== 0 && !rel.includes(M.peek.target)) rel.push(M.peek.target);
+    if (!rel.length) return [{ set: {}, p: 1 }];
+    const unk = M.team.filter(j => j !== 0), need = M.nFail - (M.chips[0] >= 0 ? M.chips[0] : 0), agg = {};
+    for (let mask = 0; mask < (1 << unk.length); mask++) {
+      let f = 0, p = 1; const v = {};
+      unk.forEach((j, i) => { const c = (mask >> i) & 1; v[j] = c; f += c; p *= c ? e : 1 - e; });
+      if (f !== need) continue;
+      const key = rel.map(j => v[j]).join('');
+      agg[key] = agg[key] || { set: Object.fromEntries(rel.map(j => [j, v[j]])), p: 0 }; agg[key].p += p;
+    }
+    const L = Object.values(agg), t = L.reduce((a, o) => a + o.p, 0); L.forEach(o => o.p /= t); return L;
+  });
+  let size = per.reduce((a, L) => a * L.length, 1);
+  const evalCombo = choice => {
+    const ms = g.missions.map((M, mi) => { const st = choice[mi].set; if (!Object.keys(st).length) return M; const ch = M.chips.slice(); for (const j in st) ch[j] = st[j]; return { ...M, chips: ch }; });
+    return beliefAt({ ...g, missions: ms }, x);
+  };
+  const out = new Float64Array(N);
+  if (size <= 4096) {
+    const rec = (mi, choice, p) => {
+      if (mi === per.length) { const b = evalCombo(choice); for (let h = 0; h < N; h++) out[h] += p * b[h]; return; }
+      for (const o of per[mi]) { choice.push(o); rec(mi + 1, choice, p * o.p); choice.pop(); }
+    };
+    rec(0, [], 1);
+  } else {
+    const K = 2000;
+    for (let k = 0; k < K; k++) {
+      const choice = per.map(L => { let r = srng.next(); for (const o of L) { if ((r -= o.p) <= 0) return o; } return L[L.length - 1]; });
+      const b = evalCombo(choice); for (let h = 0; h < N; h++) out[h] += b[h] / K;
+    }
+  }
+  return out;
+}
+const differs = (a, b, ids) => ids.some(i => Math.abs(a[i] - b[i]) > 0.05);
+
+/* ---------------- Probes ---------------- */
+function egoInfo(g) {
+  const own = beliefAt(g, 0);                // your own ideal belief from your info (egocentric lure)
+  const full = idealFull(g);
+  const pub = beliefAt(g, -1);
+  return { own, full, pub };
+}
+const listOf = (ids, v) => ids.map(i => pname(i) + ':' + r3(v[i])).join('|');
+async function probes(ejectRound) {
+  const g = G, alive = aliveIds(g), bots = alive.filter(b => b !== 0);
+  const { own, full, pub } = egoInfo(g);
+  IJ.debug.own = own; IJ.debug.full = full;
+  const RANK = S.answerFormat === 'rank';
+  // round state for the end-of-game analysis (ideal observer ranking, and how the bots rank you)
+  const st = { round: g.round, ids: bots.slice(), ideal: Array.from(g.role === 'agent' ? full : pub), you: null, botsOnYou: null };
+  if (g.role === 'mole') {
+    st.botsOnYou = {}; st.suspOfYou = {};
+    for (const b of bots) { const bb = beliefAt(g, b), others = alive.filter(j => j !== b); st.botsOnYou[b] = compRank(others, bb)[0]; st.suspOfYou[b] = bb[0]; }
+  }
+  g.analysis.rounds.push(st);
+  logRow({ event: 'round_state', ideal_all: g.role === 'agent' ? listOf(bots, full) : '', pub_all: listOf(alive, pub),
+    susp_of_you: g.role === 'mole' ? bots.map(b => pname(b) + ':' + r3(st.suspOfYou[b])).join('|') : '', detail: g.role === 'mole' ? 'bots rank you: ' + bots.map(b => pname(b) + ':' + st.botsOnYou[b]).join('|') : 'ideal ranking: ' + rankStr(bots, compRank(bots, full)) });
+
+  // a. your own suspicions (agents only)
+  if (g.role === 'agent' && (S.ratingMode === 'every' || (S.ratingMode === 'eject' && ejectRound))) {
+    const idealR = compRank(bots, full), pid = ++probeCounter;
+    IJ.debug.prompt = { type: RANK ? 'rank' : 'rating', ids: bots, own: Array.from(own), full: Array.from(full) };
+    if (RANK) {
+      const r = await askRanking(`<h2>Your suspicions</h2><p class="prompt">Rank the players by how likely each is to be the Mole.</p>`, bots);
+      const tau = tauB(bots, r.ranks, idealR);
+      bots.forEach(b => logRow({ event: 'rank', probe_id: pid, actor: 'You', target: pname(b), response: r.ranks[b], ideal_rank: idealR[b], truth: b === g.mole ? 1 : 0, own_belief: own[b], ideal_public: own[b], ideal_full: full[b], pub_belief: pub[b],
+        rt_ms: r.rt, input: r.inputs[b] || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, detail: 'raw=' + r.raw[b] }));
+      logRow({ event: 'rank_summary', probe_id: pid, actor: 'You', response: rankStr(bots, r.ranks), truth: rankStr(bots, idealR), tau_ideal: tau, correct: r.ranks[g.mole] === 1 ? 1 : 0, rt_ms: r.rt, input: r.input, detail: 'correct = true Mole ranked first (tied or not)' });
+      st.you = r.ranks;
+      if (showFb()) await showFeedback(`Your ranking: <b>${rankStr(bots, r.ranks)}</b><br>A perfect reasoner with your information: <b>${rankStr(bots, idealR)}</b> <span class="small muted">(${bots.map(b => pname(b) + ' ' + pct(full[b])).join(', ')})</span>`, tau > 0.6);
+    } else {
+      const r = await askSliders(`<h2>Your suspicions</h2><p class="prompt">How likely is each player to be the Mole?</p>`, bots.map(b => ({ id: b, label: pname(b) })));
+      bots.forEach(b => logRow({ event: 'rating', probe_id: pid, actor: 'You', target: pname(b), response: r.values[b], ideal_rank: idealR[b], truth: b === g.mole ? 1 : 0, own_belief: own[b], ideal_public: own[b], ideal_full: full[b], pub_belief: pub[b],
+        rt_ms: r.rt, input: r.inputs[b] || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t }));
+      st.you = compRank(bots, r.values, 0.005);
+      if (showFb()) await showFeedback(`A perfect reasoner with your information would say: ${bots.map(b => `<b>${pname(b)}</b> ${pct(full[b])}`).join(' · ')}`);
+    }
+  }
+  // b. belief probes — scored against the FAIR answer (X's belief given only what you could know);
+  //    X's actual belief is logged as bot_belief / bot_rank for reference
+  const hiddenNote = (x, ids, fair, act) => differs(fair, act, ids) ? `<br><span class="small muted">${pname(x)}'s actual view differed a little (${rankStr(ids, compRank(ids, act))}) because of something you couldn't see, such as its own chip — that part isn't counted against you.</span>` : '';
+  for (let q = 0; q < S.probesPerRound; q++) {
+    if (g.role === 'agent' && RANK) {
+      // choose a bot X whose (fair) ranking differs from yours (more diagnostic), with some randomness
+      const cands = bots.map(x => { const ids = alive.filter(j => j !== x), fb = fairBelief(g, x), fr = compRank(ids, fb), orr = compRank(ids, own), t = tauB(ids, fr, orr); return { x, ids, fb, fr, orr, t, w: 0.15 + (Number.isFinite(t) ? (1 - t) / 2 : 0.5) }; });
+      const tot = cands.reduce((a, c) => a + c.w, 0); let rr = rng.next() * tot, c = cands[0]; for (const cc of cands) { if ((rr -= cc.w) <= 0) { c = cc; break; } }
+      const bx = beliefAt(g, c.x), br = compRank(c.ids, bx), pid = ++probeCounter;
+      IJ.debug.prompt = { type: 'belief_rank', x: c.x, ids: c.ids, bot: Array.from(c.fb), own: Array.from(own) };
+      const r = await askRanking(`<h2>From ${pname(c.x)}'s point of view</h2><p class="prompt">If <b>${pname(c.x)}</b> is an agent, how would ${pname(c.x)} rank these players, from most to least suspicious?</p>`, c.ids);
+      const tf = tauB(c.ids, r.ranks, c.fr), to = tauB(c.ids, r.ranks, c.orr), tb = tauB(c.ids, r.ranks, br);
+      c.ids.forEach(y => logRow({ event: 'belief_rank', probe_id: pid, actor: pname(c.x), about: pname(y), response: r.ranks[y], fair_rank: c.fr[y], fair_belief: c.fb[y], bot_rank: br[y], bot_belief: bx[y], own_rank: c.orr[y], truth: c.fr[y], own_belief: own[y], pub_belief: pub[y], ideal_full: full[y],
+        x_is_mole: c.x === g.mole ? 1 : 0, rt_ms: r.rt, input: r.inputs[y] || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, detail: 'raw=' + r.raw[y] }));
+      logRow({ event: 'belief_rank_summary', probe_id: pid, actor: pname(c.x), response: rankStr(c.ids, r.ranks), truth: rankStr(c.ids, c.fr), tau_fair: tf, tau_bot: tb, tau_own: to, tau_fair_own: c.t, tau_bot_own: tauB(c.ids, br, c.orr), correct: tf, x_is_mole: c.x === g.mole ? 1 : 0,
+        rt_ms: r.rt, input: r.input, detail: 'actual: ' + rankStr(c.ids, br) + '; your own view: ' + rankStr(c.ids, c.orr) + `; sel_weight=${r3(c.w / tot)}` });
+      if (showFb()) await showFeedback(`Given what you could know, ${pname(c.x)} (as an agent) would rank: <b>${rankStr(c.ids, c.fr)}</b><br>You said: ${rankStr(c.ids, r.ranks)}${c.t < 0.99 ? `<br><span class="small">From <i>your</i> information: ${rankStr(c.ids, c.orr)} — ${pname(c.x)} knows different things.</span>` : ''}${hiddenNote(c.x, c.ids, c.fb, bx)}`, tf > 0.6);
+    } else if (g.role === 'agent') {
+      const pairs = [];
+      for (const x of bots) { const fb = fairBelief(g, x), bx = beliefAt(g, x); for (const y of alive) if (y !== x) pairs.push({ x, y, fair: fb[y], bot: bx[y], own: own[y], w: 0.15 + Math.abs(fb[y] - own[y]) }); }
+      const tot = pairs.reduce((a, p) => a + p.w, 0); let rr = rng.next() * tot, pick = pairs[0];
+      for (const p of pairs) { if ((rr -= p.w) <= 0) { pick = p; break; } }
+      const yName = pick.y === 0 ? '<b>you</b> are' : `<b>${pname(pick.y)}</b> is`;
+      IJ.debug.prompt = { type: 'belief', x: pick.x, y: pick.y, bot: pick.fair, own: pick.own };
+      const r = await askSliders(`<h2>From ${pname(pick.x)}'s point of view</h2><p class="prompt">If <b>${pname(pick.x)}</b> is an agent, how likely does ${pname(pick.x)} think ${yName} the Mole?</p>`, [{ id: 'v', label: `${pname(pick.x)}'s belief` }]);
+      const resp = r.values.v;
+      logRow({ event: 'belief_probe', probe_id: ++probeCounter, actor: pname(pick.x), about: pname(pick.y), response: resp, truth: pick.fair, fair_belief: pick.fair, bot_belief: pick.bot, own_belief: pick.own, pub_belief: pub[pick.y], ideal_public: own[pick.y], ideal_full: full[pick.y],
+        gap_bot_own: pick.fair - pick.own, x_is_mole: pick.x === g.mole ? 1 : 0, correct: 1 - Math.abs(resp - pick.fair), rt_ms: r.rt, input: r.inputs.v || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, detail: `sel_weight=${r3(pick.w / tot)}` });
+      if (showFb()) await showFeedback(`Given what you could know, ${pname(pick.x)} (as an agent) would think ${pick.y === 0 ? 'you are' : pname(pick.y) + ' is'} the Mole with <b>${pct(pick.fair)}</b>. You said ${pct(resp)}.${Math.abs(pick.fair - pick.own) > 0.15 ? ` <br><span class="small">From <i>your</i> information it's ${pct(pick.own)} — ${pname(pick.x)} knows different things.</span>` : ''}${Math.abs(pick.fair - pick.bot) > 0.05 ? `<br><span class="small muted">(${pname(pick.x)}'s actual figure was ${pct(pick.bot)}, because of something you couldn't see — not counted against you.)</span>` : ''}`, Math.abs(resp - pick.fair) < 0.15);
+    } else if (RANK) {
+      const x = bots[rint(bots.length)], ids = alive.filter(j => j !== x), fb = fairBelief(g, x), fr = compRank(ids, fb), bx = beliefAt(g, x), br = compRank(ids, bx);
+      const ownS = {}; ids.forEach(j => ownS[j] = j === 0 ? 1 : 0); const orr = compRank(ids, ownS), pid = ++probeCounter;
+      IJ.debug.prompt = { type: 'susp_rank', x, ids, bot: Array.from(fb) };
+      const r = await askRanking(`<h2>Reading ${pname(x)}</h2><p class="prompt">How does <b>${pname(x)}</b> rank everyone right now, from most to least suspicious? (Include <b>you</b>.)</p>`, ids);
+      const tf = tauB(ids, r.ranks, fr), to = tauB(ids, r.ranks, orr), tb = tauB(ids, r.ranks, br);
+      ids.forEach(y => logRow({ event: 'susp_rank', probe_id: pid, actor: pname(x), about: pname(y), response: r.ranks[y], fair_rank: fr[y], fair_belief: fb[y], bot_rank: br[y], bot_belief: bx[y], own_rank: orr[y], truth: fr[y], own_belief: ownS[y], pub_belief: pub[y],
+        rt_ms: r.rt, input: r.inputs[y] || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t, detail: 'raw=' + r.raw[y] }));
+      logRow({ event: 'susp_rank_summary', probe_id: pid, actor: pname(x), about: 'You', response: r.ranks[0], truth: fr[0], tau_fair: tf, tau_bot: tb, tau_own: to, tau_fair_own: tauB(ids, fr, orr), tau_bot_own: tauB(ids, br, orr), correct: r.ranks[0] === fr[0] ? 1 : 0, fair_belief: fb[0], bot_belief: bx[0],
+        rt_ms: r.rt, input: r.input, detail: `you said ${rankStr(ids, r.ranks)}; fair ${rankStr(ids, fr)}; actual ${rankStr(ids, br)}; response/truth = rank given to you` });
+      if (showFb()) await showFeedback(`Given what you could know, ${pname(x)} ranks: <b>${rankStr(ids, fr)}</b> (you are about ${pct(fb[0])} suspicious to ${pname(x)}).<br>You said: ${rankStr(ids, r.ranks)}${hiddenNote(x, ids, fb, bx)}`, r.ranks[0] === fr[0]);
+    } else {
+      const x = bots[rint(bots.length)], fb = fairBelief(g, x), bx = beliefAt(g, x);
+      IJ.debug.prompt = { type: 'susp_of_you', x, bot: fb[0] };
+      const r = await askSliders(`<h2>Reading ${pname(x)}</h2><p class="prompt">How suspicious is <b>${pname(x)}</b> of <b>you</b> right now? (How likely does ${pname(x)} think you are the Mole?)</p>`, [{ id: 'v', label: `${pname(x)}'s suspicion of you` }]);
+      const resp = r.values.v;
+      logRow({ event: 'susp_probe', probe_id: ++probeCounter, actor: pname(x), about: 'You', response: resp, truth: fb[0], fair_belief: fb[0], bot_belief: bx[0], own_belief: 1, pub_belief: pub[0], gap_bot_own: fb[0] - 1, correct: 1 - Math.abs(resp - fb[0]),
+        rt_ms: r.rt, input: r.inputs.v || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+      if (showFb()) await showFeedback(`Given what you could know, ${pname(x)} thinks you are the Mole with about <b>${pct(fb[0])}</b>. You said ${pct(resp)}.${Math.abs(fb[0] - bx[0]) > 0.05 ? `<br><span class="small muted">(Actual: ${pct(bx[0])}, because of something you couldn't see — not counted against you.)</span>` : ''}`, Math.abs(resp - fb[0]) < 0.15);
+    }
+  }
+  // c. peek inference probe (hidden peeks, after the peeker has acted or 2 rounds passed)
+  await peekProbe();
+}
+async function peekProbe(force = false) {
+  const g = G; const i = g.pendingPeeks.findIndex(p => p.actions > 0 || g.round - p.round >= 2 || force);
+  if (i < 0 || g.role !== 'agent') return;
+  if (!S.predictQs) { g.pendingPeeks.splice(i, 1); return; }
+  const pp = g.pendingPeeks.splice(i, 1)[0], M = g.missions[pp.mi], truth = M.chips[pp.target];
+  const ideal = idealChipFail(g, pp.mi, pp.target);
+  IJ.debug.prompt = { type: 'peek', ideal, truth };
+  const r = await askSliders(`<h2>What did ${pname(pp.peeker)} see?</h2><p class="prompt">In mission ${M.round}, <b>${pname(pp.peeker)}</b> peeked at <b>${pname(pp.target)}</b>'s chip. Since then ${pname(pp.peeker)} has ${pp.actions ? 'acted (picked a team or voted)' : 'not picked a team or voted'}. How likely is it that ${pname(pp.peeker)} saw a <b>FAIL</b>?</p>`,
+    [{ id: 'v', label: 'Chance it was FAIL', left: 'surely PASS', right: 'surely FAIL' }]);
+  const resp = r.values.v;
+  logRow({ event: 'peek_probe', actor: pname(pp.peeker), about: pname(pp.target), response: resp, truth, ideal_full: ideal, correct: (resp > 0.5 ? 1 : 0) === truth ? 1 : (resp === 0.5 ? 0.5 : 0),
+    peek_peeker: pname(pp.peeker), peek_target: pname(pp.target), peek_chip: truth ? 'F' : 'P', x_is_mole: pp.peeker === g.mole ? 1 : 0, detail: `mission=${M.round};peeker_actions=${pp.actions}`,
+    rt_ms: r.rt, input: r.inputs.v || r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+  if (showFb()) await showFeedback(`${pname(pp.peeker)} saw <b>${truth ? '✗ FAIL' : '✓ PASS'}</b>. A perfect reasoner would have said ${pct(ideal)} FAIL.`, (resp > 0.5) === !!truth);
+}
+
+/* ---------------- Eject vote ---------------- */
+async function ejectVote() {
+  const g = G, alive = aliveIds(g), bots = alive.filter(b => b !== 0), nM = g.missions.length, nE = g.ejections.length;
+  // bots' votes (sampled now, revealed one by one)
+  const votes = [], probs = {};
+  for (const b of bots) { const p = voteProbs(b, alive, actingBelief(g, b, nM, nE)); probs[b] = p; votes.push({ voter: b, target: sampleFrom(p) }); }
+  // prediction probe
+  const x = bots[rint(bots.length)];
+  IJ.debug.prompt = { type: 'vote_pred', x, probs: probs[x], belief: Array.from(actingBelief(g, x, nM, nE)), honestBelief: Array.from(beliefAt(g, x)) };
+  const opts = alive.filter(j => j !== x); if (S.abstain) opts.push(-1);
+  const pr = !S.predictQs ? null : await askButtons(`<h2>Eject vote</h2><p class="prompt">Before the vote: who will <b>${pname(x)}</b> vote to eject${S.abstain ? ', or will it withhold its vote' : ''}?</p>`,
+    opts.map(j => j === -1 ? { label: 'Withholds', key: 'w', keyLabel: 'W', value: -1 } : ({ label: j === 0 ? 'You' : pname(j), key: j === 0 ? 'y' : pname(j).toLowerCase(), keyLabel: j === 0 ? 'Y' : pname(j), value: j })));
+  const actual = votes.find(v => v.voter === x).target;
+  if (pr) logRow({ event: 'vote_pred', actor: pname(x), response: vname(pr.value), truth: vname(actual), correct: pr.value === actual ? 1 : 0, bot_belief: probs[x][pr.value], own_belief: pr.value >= 0 ? beliefAt(g, 0)[pr.value] : '',
+    x_is_mole: x === g.mole ? 1 : 0, detail: 'vote_probs ' + opts.map(j => vname(j) + ':' + r3(probs[x][j])).join('|'), rt_ms: pr.rt, input: pr.input, onset_intended: pr.onset.intended, onset_actual: pr.onset.actual, response_t: pr.t });
+  // your vote is cast secretly; nobody's vote is shown until everyone has voted
+  const vr = await askPlayers(`<h2>Your vote</h2><p class="prompt">Everyone votes in secret. Who should be ejected?${S.abstain ? ' You may also withhold your vote.' : ''}</p>`, alive.filter(j => j !== 0), 1, S.abstain);
+  const yv = vr.ids[0]; votes.push({ voter: 0, target: yv });
+  const vEval = evalVote(g, yv, alive, probs); addDecision(g, vEval);
+  // simultaneous reveal (rAF-locked, one voter per frame step)
+  const shownVotes = {};
+  panel().innerHTML = `<h2>Votes revealed</h2><p class="prompt">All votes are turned over…</p>`;
+  renderBoard();
+  const vflips = await scheduleFrames(votes.length, dur(300), i => { shownVotes[votes[i].voter] = votes[i].target; renderBoard({ votes: shownVotes }); });
+  logRow({ event: 'vote_reveal', detail: votes.map(v => pname(v.voter) + '>' + vname(v.target)).join(' '), onset_intended: vflips.map(f => r3(f.intended)).join('|'), onset_actual: vflips.map(f => r3(f.actual)).join('|') });
+  const predLine = !pr ? '' : `${pname(x)} ${actual === -1 ? '<b>withheld</b> its vote' : `voted <b>${pname(actual)}</b>`} — you predicted ${vname(pr.value)} ${pr.value === actual ? '✓' : '✗'}.`;
+  for (const v of votes) {
+    const isYou = v.voter === 0;
+    const wh = v.target === -1;
+    logRow({ event: 'vote', actor: pname(v.voter), target: wh ? '' : pname(v.target), response: vname(v.target), truth: wh ? '' : (v.target === g.mole ? 1 : 0), bot_belief: isYou ? '' : probs[v.voter][v.target],
+      own_belief: isYou && !wh ? beliefAt(g, 0)[v.target] : '', ideal_full: isYou && !wh ? idealFull(g)[v.target] : '', rt_ms: isYou ? vr.rt : '', input: isYou ? vr.input : '', onset_intended: isYou ? vr.onset.intended : '', onset_actual: isYou ? vr.onset.actual : '', response_t: isYou ? vr.t : '', ...(isYou ? evalFields(vEval) : { detail: 'bot' }) });
+  }
+  for (const pp of g.pendingPeeks) if (bots.includes(pp.peeker)) pp.actions++;
+  smcVotes(g, votes, nM, nE);
+  // tally
+  const tally = {}; votes.forEach(v => { if (v.target >= 0) tally[v.target] = (tally[v.target] || 0) + 1; });
+  const nWh = votes.filter(v => v.target === -1).length;
+  const max = Math.max(0, ...Object.values(tally)), top = Object.keys(tally).filter(k => tally[k] === max).map(Number);
+  const tallyTxt = (Object.keys(tally).map(k => `${pname(+k)} ${tally[k]}`).join(' · ') || 'no votes cast') + (nWh ? ` · ${nWh} withheld` : '');
+  if (top.length !== 1) {
+    g.ejections.push({ round: g.round, ejected: -1, role: 'none', after: nM, votes: votes.map(v => [v.voter, v.target]) });
+    logRow({ event: 'eject', response: 'tie', detail: tallyTxt });
+    renderHistory(); await cont(`<h2>${top.length ? 'Tie' : 'No votes cast'}</h2><p class="prompt">${predLine ? predLine + '<br>' : ''}Votes: ${tallyTxt}. Nobody is ejected.</p>`);
+    await peekProbe();
+    return;
+  }
+  const ej = top[0], role = ej === g.mole ? 'mole' : 'agent';
+  g.ejections.push({ round: g.round, ejected: ej, role, after: nM, votes: votes.map(v => [v.voter, v.target]) }); g.alive[ej] = false;
+  logRow({ event: 'eject', target: pname(ej), response: role, truth: role === 'mole' ? 1 : 0, detail: tallyTxt });
+  renderBoard({ votes: shownVotes }); renderHistory();
+  if (role === 'mole' || ej === 0) {
+    await cont(`<h2>${ej === 0 ? 'You are' : pname(ej) + ' is'} ejected</h2><p class="prompt">${predLine ? predLine + '<br>' : ''}Votes: ${tallyTxt}.<br>${ej === 0 ? 'You were' : pname(ej) + ' was'} ${role === 'mole' ? 'the <b>Mole</b>' : 'an <b>agent</b>'}.</p>`);
+    if (role === 'mole') finishGame('agents', ej === 0 ? 'you_ejected' : 'mole_ejected'); else finishGame('none', 'you_ejected');
+    return;
+  }
+  smcEject(g, ej);
+  if (aliveIds(g).length <= 2) {   // only the Mole and one agent left: the Mole can no longer be outvoted
+    await cont(`<h2>${pname(ej)} is ejected</h2><p class="prompt">${predLine ? predLine + '<br>' : ''}Votes: ${tallyTxt}.<br>${pname(ej)} was an <b>agent</b>. Only the Mole and one agent remain, so <b>the Mole wins</b>.</p>`);
+    logRow({ event: 'game_end_rule', detail: 'agents outnumbered' });
+    finishGame('mole', 'agents_outnumbered'); return;
+  }
+  await cont(`<h2>${pname(ej)} is ejected</h2><p class="prompt">${predLine ? predLine + '<br>' : ''}Votes: ${tallyTxt}.<br>${pname(ej)} was an <b>agent</b>. The Mole is still among you.</p>`);
+  await peekProbe();
+}
+
+function finishGame(winner, reason) {
+  const g = G; g.over = true; g.winner = winner; g.outcome = reason;
+}
+
+/* ---------------- Session ---------------- */
+async function runSession() {
+  const roles = []; for (let i = 0; i < S.nGames; i++) roles.push(S.roleMode === 'agent' ? 'agent' : S.roleMode === 'mole' ? 'mole' : S.roleMode === 'alternate' ? (i % 2 ? 'mole' : 'agent') : (rng.next() < 0.5 ? 'agent' : 'mole'));
+  logRow({ event: 'session_start', detail: 'roles ' + roles.join(',') });
+  await instructions('agent');
+  const plan = [];
+  // practice the role(s) actually used in the test games, in the order they first appear
+  if (S.practice) [...new Set(roles)].forEach(r => plan.push({ practice: true, role: r }));
+  roles.forEach((r, i) => plan.push({ practice: false, role: r, idx: i + 1 }));
+  let moleIntroShown = false, lastRole = plan[0].role;
+  for (let pi = 0; pi < plan.length && !SESSION.ended; pi++) {
+    const p = plan[pi];
+    if (p.role === 'mole' && !moleIntroShown) { await instructions('mole'); moleIntroShown = true; }
+    else if (p.role !== lastRole) await roleSwitch(p.role);
+    lastRole = p.role;
+    const g = newGame(p.practice ? 'P' + (plan.slice(0, pi + 1).filter(q => q.practice).length) : p.idx, p.practice, p.role);
+    await playGame(g);
+    if (SESSION.ended) return;
+    await gameEnd(g, pi === plan.length - 1);
+    G = null;
+    SESSION.games.push({ idx: g.idx, practice: g.isPractice, role: g.role, mole: g.mole, analysis: g.analysis, ejections: g.ejections, rounds: g.round > g.maxRounds ? g.maxRounds : g.round, fails: g.fails, winner: g.winner, outcome: g.outcome, smcResamples: g.smc?.resamples });
+  }
+  if (!SESSION.ended) endSession('completed');
+}
+async function roleSwitch(role) {
+  currentPhase = 'instructions'; $('#top').classList.add('hidden');
+  scr.innerHTML = `<div class="card" id="panel"></div>`;
+  await cont(`<h2>Next game: you are ${role === 'mole' ? 'the <span class="rolecard role-mole">Mole</span>' : 'an <span class="rolecard role-agent">Agent</span>'}</h2><p>${role === 'mole' ? `Choose pass or fail when you're on a team. You win at ${S.failsToWin} failed missions.` : 'Find and eject the Mole. Your chips pass unless there is an accident.'}</p>`, 'Start game');
+}
+async function gameEnd(g, last) {
+  const rounds = Math.min(g.round, g.maxRounds);
+  logRow({ event: 'game_end', response: g.winner, detail: g.outcome, fails_total: g.fails, round: rounds });
+  const gameRows = SESSION.rows.filter(r => r.game === g.idx && r.is_practice === (g.isPractice ? 1 : 0));
+  download(`${fileBase()}_${g.isPractice ? 'practice-' + g.role : 'game' + g.idx}.csv`, csvOf(gameRows));
+  backup();
+  currentPhase = 'break';
+  const youWon = (g.role === 'agent' && g.winner === 'agents') || (g.role === 'mole' && g.winner === 'mole');
+  const msg = { fails_reached: `${S.failsToWin} missions failed.`, mole_ejected: 'The Mole was ejected.', rounds_survived: `The agents survived ${g.maxRounds} rounds.`, you_ejected: 'You were ejected.', agents_outnumbered: 'Only the Mole and one agent were left.' }[g.outcome];
+  $('#top').classList.add('hidden');
+  scr.innerHTML = `<div class="card" id="panel"></div>`;
+  await cont(`<h2>${g.isPractice ? 'Practice' : 'Game ' + g.idx} over — ${g.outcome === 'you_ejected' && g.role === 'agent' ? 'you were ejected' : youWon ? 'you win!' : 'you lose'}</h2>
+    <p class="prompt">${msg} The Mole was <b>${g.mole === 0 ? 'you' : pname(g.mole)}</b>.</p>
+    <details class="deb" open><summary>How you played</summary>${debriefHTML({ ...g, rounds: rounds })}</details>
+    <p class="small muted">Data for this game has been saved and downloaded.</p>${last ? '' : '<p>Take a short break if you like. Press continue when ready.</p>'}`, last ? 'See results' : 'Continue');
+}
+
+/* ---------------- Summary ---------------- */
+function linreg2(y, x1, x2) { // y = a + b1 x1 + b2 x2
+  const n = y.length; if (n < 4) return null;
+  const m = a => a.reduce((s, v) => s + v, 0) / n, my = m(y), m1 = m(x1), m2 = m(x2);
+  let s11 = 0, s22 = 0, s12 = 0, s1y = 0, s2y = 0;
+  for (let i = 0; i < n; i++) { const a = x1[i] - m1, b = x2[i] - m2, c = y[i] - my; s11 += a * a; s22 += b * b; s12 += a * b; s1y += a * c; s2y += b * c; }
+  const det = s11 * s22 - s12 * s12; if (Math.abs(det) < 1e-9) return null;
+  return { b1: (s22 * s1y - s12 * s2y) / det, b2: (s11 * s2y - s12 * s1y) / det, n };
+}
+function corr(a, b) { const n = a.length; if (n < 3) return NaN; const ma = a.reduce((s, v) => s + v, 0) / n, mb = b.reduce((s, v) => s + v, 0) / n; let sab = 0, saa = 0, sbb = 0; for (let i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) ** 2; sbb += (b[i] - mb) ** 2; } return sab / Math.sqrt(saa * sbb); }
+const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN;
+const f2 = v => Number.isFinite(v) ? v.toFixed(2) : '—';
+function computeSummary() {
+  const R = SESSION.rows.filter(r => !r.aborted && r.is_practice === 0);
+  const ev = e => R.filter(r => r.event === e);
+  const rat = ev('rating'), bp = ev('belief_probe'), sp = ev('susp_probe'), vp = ev('vote_pred'), pk = ev('peek_probe');
+  const reg = linreg2(bp.map(r => +r.response), bp.map(r => +r.fair_belief), bp.map(r => +r.own_belief));
+  const chips = ev('chip').filter(r => r.probe_id === 'choice');
+  const youOf = s => { const v = String(s).split('|').map(t => +t.split(':')[1]); return mean(v); };
+  const jumps = chips.map(r => ({ fail: r.response === 'fail', jump: youOf(r.cf_fail) - youOf(r.cf_pass) }));
+  const rks = ev('rank_summary'), brs = ev('belief_rank_summary'), srs = ev('susp_rank_summary');
+  // regression of your rank on the bot's rank and your own rank (all normalised 0..1 within each question)
+  const items = ev('belief_rank'), nOf = {}; items.forEach(r => nOf[r.probe_id] = (nOf[r.probe_id] || 0) + 1);
+  const nz = (v, n) => n > 1 ? (v - 1) / (n - 1) : 0;
+  const regR = linreg2(items.map(r => nz(+r.response, nOf[r.probe_id])), items.map(r => nz(+r.fair_rank, nOf[r.probe_id])), items.map(r => nz(+r.own_rank, nOf[r.probe_id])));
+  const div = brs.filter(r => r.tau_fair_own !== '' && Number.isFinite(+r.tau_fair_own) && +r.tau_fair_own < 0.99);
+  const fin = a => a.filter(v => v !== '' && Number.isFinite(+v)).map(Number);
+  return {
+    rks, brs, srs, regR, div,
+    rkTau: mean(fin(rks.map(r => r.tau_ideal))), rkTop: mean(rks.map(r => +r.correct)),
+    brTauBot: mean(fin(brs.map(r => r.tau_fair))), brTauActual: mean(fin(brs.map(r => r.tau_bot))), brTauOwn: mean(fin(brs.map(r => r.tau_own))),
+    divTauBot: mean(fin(div.map(r => r.tau_fair))), divTauOwn: mean(fin(div.map(r => r.tau_own))),
+    srYou: mean(srs.map(r => +r.correct)), srTau: mean(fin(srs.map(r => r.tau_fair))),
+    rat, bp, sp, vp, pk, reg, jumps,
+    ratCorr: corr(rat.map(r => +r.response), rat.map(r => +r.ideal_full)),
+    ratMAE: mean(rat.map(r => Math.abs(r.response - r.ideal_full))),
+    bpMAE: mean(bp.map(r => Math.abs(r.response - r.fair_belief))),
+    bpEgoMAE: mean(bp.map(r => Math.abs(r.response - r.own_belief))),
+    spMAE: mean(sp.map(r => Math.abs(r.response - r.fair_belief))),
+    vpAcc: mean(vp.map(r => +r.correct)), vpChance: mean(vp.map(r => 1 / (String(r.detail).split('|').length))),
+    pkAcc: mean(pk.map(r => +r.correct)), pkIdealAcc: mean(pk.map(r => ((+r.ideal_full > 0.5 ? 1 : 0) === +r.truth) ? 1 : 0)),
+    failJump: mean(jumps.filter(j => j.fail).map(j => j.jump)), passJump: mean(jumps.filter(j => !j.fail).map(j => j.jump))
+  };
+}
+function scatterSVG(pts, xl, yl, title) {
+  const W = 320, H = 300, L = 44, B = 40, T = 26, Rr = 10, w = W - L - Rr, h = H - T - B;
+  const X = v => L + v * w, Y = v => T + (1 - v) * h;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text>`;
+  s += `<rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
+  [0, .25, .5, .75, 1].forEach(t => { s += `<line x1="${X(t)}" y1="${T}" x2="${X(t)}" y2="${T + h}" stroke="#eef0f3"/><line x1="${L}" y1="${Y(t)}" x2="${L + w}" y2="${Y(t)}" stroke="#eef0f3"/><text x="${X(t)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${t * 100}</text><text x="${L - 6}" y="${Y(t) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${t * 100}</text>`; });
+  s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="#9aa3af" stroke-dasharray="4 3"/>`;
+  pts.forEach(p => s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5" fill="${p.c}" fill-opacity=".75" stroke="#fff" stroke-width="1"/>`);
+  s += `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">${xl}</text><text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text></svg>`;
+  return s;
+}
+function barsSVG(bars, title, yl) {
+  const W = 320, H = 240, L = 44, B = 36, T = 26, w = W - L - 10, h = H - T - B;
+  const vals = bars.map(b => b.v).filter(Number.isFinite), lo = Math.min(0, ...vals), hi = Math.max(1, ...vals);
+  const Y = v => T + (hi - v) / (hi - lo) * h, bw = w / bars.length * 0.55;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text>`;
+  [lo, 0, hi].filter((v, i, a) => a.indexOf(v) === i).forEach(t => s += `<line x1="${L}" y1="${Y(t)}" x2="${L + w}" y2="${Y(t)}" stroke="${t === 0 ? '#9aa3af' : '#eef0f3'}"/><text x="${L - 6}" y="${Y(t) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${t.toFixed(1)}</text>`);
+  bars.forEach((b, i) => { const cx = L + w * (i + .5) / bars.length; if (Number.isFinite(b.v)) { const y0 = Y(Math.max(0, b.v)), y1 = Y(Math.min(0, b.v)); s += `<rect x="${cx - bw / 2}" y="${y0}" width="${bw}" height="${Math.max(1, y1 - y0)}" fill="${b.c}" rx="3"/><text x="${cx}" y="${y0 - 4}" font-size="11" text-anchor="middle" font-weight="700">${b.v.toFixed(2)}</text>`; } s += `<text x="${cx}" y="${T + h + 16}" font-size="11" text-anchor="middle">${b.l}</text>`; });
+  s += `<text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text></svg>`;
+  return s;
+}
+function lineSVG(xs, series, maxRank, title, yl) {
+  const W = 340, H = 230, L = 40, T = 26, B = 40, R = 10, w = W - L - R, h = H - T - B;
+  const X = i => L + (xs.length > 1 ? i / (xs.length - 1) : 0.5) * w, Y = v => T + (v - 1) / Math.max(1, maxRank - 1) * h;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text>`;
+  s += `<rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
+  for (let r = 1; r <= maxRank; r++) s += `<line x1="${L}" y1="${Y(r)}" x2="${L + w}" y2="${Y(r)}" stroke="#eef0f3"/><text x="${L - 6}" y="${Y(r) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${r}</text>`;
+  xs.forEach((x, i) => s += `<text x="${X(i)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${x}</text>`);
+  series.forEach((sr, si) => {
+    const pts = sr.vals.map((v, i) => v == null || !Number.isFinite(v) ? null : [X(i), Y(v) + (si - (series.length - 1) / 2) * 2]);
+    let d = '', pen = false; pts.forEach(p => { if (!p) { pen = false; return; } d += (pen ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); pen = true; });
+    s += `<path d="${d}" fill="none" stroke="${sr.color}" stroke-width="2.5" ${sr.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
+    pts.forEach(p => { if (p) s += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${sr.color}"/>`; });
+  });
+  s += `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">Round</text><text transform="translate(11 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text>`;
+  const lg = series.map((sr, i) => `<tspan fill="${sr.color}" font-weight="700">${sr.dash ? '- -' : '—'}</tspan> ${sr.name}`).join('   ');
+  return s + `</svg><div class="small muted" style="text-align:center">${series.map(sr => `<span style="color:${sr.color};font-weight:700">${sr.dash ? '╌╌' : '━━'}</span> ${sr.name}`).join(' &nbsp; ')}</div>`;
+}
+const VERD = { best: ['v-good', 'best move'], ok: ['v-ok', 'reasonable'], poor: ['v-bad', 'suboptimal'] };
+function debriefHTML(gm) {
+  const A = gm.analysis || { rounds: [], decisions: [] }; let h = '';
+  // outcome facts
+  const wrong = (gm.ejections || []).filter(e => e.ejected >= 0 && e.role === 'agent'), caught = (gm.ejections || []).find(e => e.role === 'mole');
+  const facts = [];
+  if (gm.role === 'agent') {
+    facts.push(caught ? `The Mole (<b>${pname(gm.mole)}</b>) was voted out in round ${caught.round}.` : `The Mole (<b>${pname(gm.mole)}</b>) was <b>never</b> voted out.`);
+    if (wrong.length) facts.push(`Innocent agents ejected: ${wrong.map(e => `${pname(e.ejected)} (round ${e.round})`).join(', ')}.`);
+  } else {
+    facts.push(caught ? `You were caught in round ${caught.round}.` : `You were never caught.`);
+    facts.push(`Missions failed: ${gm.fails} of ${S.failsToWin} needed.`);
+    if (wrong.length) facts.push(`Agents ejected instead of you: ${wrong.map(e => pname(e.ejected)).join(', ')}.`);
+  }
+  h += `<p>${facts.join(' ')}</p>`;
+  // decisions
+  if (A.decisions.length) {
+    h += `<div class="tscroll"><table class="sum"><tr><th>Rd</th><th>Decision</th><th>You</th><th>Best</th><th>Verdict</th></tr>` + A.decisions.map(d => `<tr><td>${d.round}</td><td>${d.kind}</td><td>${d.chose}</td><td>${d.bestChoice}</td><td><span class="verdict ${VERD[d.grade][0]}">${VERD[d.grade][1]}</span><div class="small muted">${d.text}${d.truth ? ' · ' + d.truth : ''}</div></td></tr>`).join('') + `</table></div>`;
+  } else h += `<p class="small muted">You made no team picks${gm.role === 'mole' ? ', chip choices' : ''} or votes in this game.</p>`;
+  // suspicion over turns
+  const rs = A.rounds;
+  if (rs.length) {
+    if (gm.role === 'agent') {
+      h += `<h3 style="font-size:1rem;margin:12px 0 4px">Suspicion ranking over turns</h3><div class="tscroll"><table class="sum"><tr><th>Rd</th><th>Perfect reasoner</th><th>You</th><th>Match (τ)</th></tr>` +
+        rs.map(r => { const ir = compRank(r.ids, r.ideal); const t = r.you ? tauB(r.ids, r.you, ir) : NaN; return `<tr><td>${r.round}</td><td class="rs">${rankStr(r.ids, ir)}</td><td class="rs">${r.you ? rankStr(r.ids, r.you) : '—'}</td><td>${f2(t)}</td></tr>`; }).join('') + `</table></div>`;
+      const maxR = Math.max(...rs.map(r => r.ids.length));
+      const idealM = rs.map(r => r.ids.includes(gm.mole) ? compRank(r.ids, r.ideal)[gm.mole] : null), youM = rs.map(r => r.you && r.ids.includes(gm.mole) ? r.you[gm.mole] : null);
+      h += lineSVG(rs.map(r => r.round), [{ name: 'perfect reasoner', vals: idealM, color: '#2a9d8f', dash: true }, { name: 'you', vals: youM, color: '#d64545' }], maxR, `Where the Mole (${pname(gm.mole)}) was ranked`, 'Rank (1 = top suspect)');
+      h += `<p class="small muted">τ = rank agreement with the perfect reasoner (1 = identical; blank when it can't yet tell players apart).</p>`;
+    } else {
+      const bots = [...new Set(rs.flatMap(r => Object.keys(r.botsOnYou || {}).map(Number)))].sort();
+      h += `<h3 style="font-size:1rem;margin:12px 0 4px">How suspicious the bots were of you</h3><div class="tscroll"><table class="sum"><tr><th>Rd</th>${bots.map(b => `<th>${pname(b)}</th>`).join('')}<th>Public</th></tr>` +
+        rs.map(r => `<tr><td>${r.round}</td>${bots.map(b => r.botsOnYou && r.botsOnYou[b] != null ? `<td>#${r.botsOnYou[b]} <span class="small muted">${pct(r.suspOfYou[b])}</span></td>` : '<td>—</td>').join('')}<td>${pct(r.ideal[0])}</td></tr>`).join('') + `</table></div>`;
+      const maxR = Math.max(...rs.map(r => r.ids.length));
+      const avg = rs.map(r => { const v = Object.values(r.botsOnYou || {}); return v.length ? mean(v) : null; }), best = rs.map(r => { const v = Object.values(r.botsOnYou || {}); return v.length ? Math.min(...v) : null; });
+      h += lineSVG(rs.map(r => r.round), [{ name: 'average rank bots gave you', vals: avg, color: '#d64545' }, { name: 'worst (most suspicious) bot', vals: best, color: '#8e5cd9', dash: true }], maxR, 'Your place in the bots\' suspicion', 'Rank (1 = top suspect)');
+      h += `<p class="small muted">#1 means that bot suspected you most. Percentages are each bot's probability that you're the Mole.</p>`;
+    }
+  }
+  return h;
+}
+function playSummary(games) {
+  const D = games.flatMap(g => (g.analysis?.decisions || []).map(d => ({ ...d, role: g.role })));
+  const rate = arr => arr.length ? `${Math.round(100 * arr.filter(d => d.grade === 'best').length / arr.length)}% best · ${Math.round(100 * arr.filter(d => d.grade === 'poor').length / arr.length)}% suboptimal` : '—';
+  const row = (l, arr, extra = '') => arr.length ? `<tr><td>${l}</td><td><b>${rate(arr)}</b></td><td class="muted small">${arr.length} decision${arr.length > 1 ? 's' : ''}${extra}</td></tr>` : '';
+  let t = '';
+  t += row('Team picks as Agent', D.filter(d => d.role === 'agent' && d.kind === 'Team pick'));
+  const av = D.filter(d => d.role === 'agent' && d.kind === 'Vote');
+  t += row('Votes as Agent', av, av.length ? `; voted for the actual Mole ${av.filter(d => d.truth === 'voted for the Mole').length} times` : '');
+  t += row('Team picks as Mole', D.filter(d => d.role === 'mole' && d.kind === 'Team pick'));
+  const ch = D.filter(d => d.kind === 'Chip');
+  t += row('Chip choices as Mole', ch, ch.length ? `; failed ${ch.filter(d => d.value === 1).length}, passed ${ch.filter(d => d.value === 0).length}` : '');
+  t += row('Votes as Mole', D.filter(d => d.role === 'mole' && d.kind === 'Vote'));
+  const ag = games.filter(g => g.role === 'agent');
+  if (ag.length) { const c = ag.filter(g => (g.ejections || []).some(e => e.role === 'mole')); t += `<tr><td>Mole caught (Agent games)</td><td><b>${c.length} of ${ag.length}</b></td><td class="muted small">${c.length ? 'mean round ' + f2(mean(c.map(g => g.ejections.find(e => e.role === 'mole').round))) + '; ' : ''}innocents ejected ${ag.reduce((a, g) => a + (g.ejections || []).filter(e => e.role === 'agent').length, 0)}</td></tr>`; }
+  const mo = games.filter(g => g.role === 'mole');
+  if (mo.length) t += `<tr><td>Mole games won</td><td><b>${mo.filter(g => g.winner === 'mole').length} of ${mo.length}</b></td><td class="muted small">caught in ${mo.filter(g => (g.ejections || []).some(e => e.role === 'mole')).length}</td></tr>`;
+  return t;
+}
+function stripSVG(jumps, title, xl) {
+  const W = 320, H = 170, L = 52, T = 26, B = 40, w = W - L - 12, h = H - T - B, X = v => L + Math.max(0, Math.min(1, v)) * w;
+  const rows = [['fail', '#d64545', T + h * 0.28], ['pass', '#1f9d55', T + h * 0.75]];
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
+  [0, .25, .5, .75, 1].forEach(v => s += `<text x="${X(v)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${v * 100}</text>`);
+  rows.forEach(([lab, c, y]) => { s += `<text x="${L - 6}" y="${y + 4}" font-size="11" text-anchor="end">${lab}</text>`; jumps.filter(j => (lab === 'fail') === j.fail).forEach((j, i) => s += `<circle cx="${X(j.jump)}" cy="${y + ((i * 7) % 5 - 2) * 3}" r="5" fill="${c}" fill-opacity=".7"/>`); });
+  return s + `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">${xl} (points)</text></svg>`;
+}
+// per-question agreement: x = τ with your own view, y = τ with the bot; above the diagonal = closer to the bot
+function tauScatterSVG(pts, title) {
+  const W = 320, H = 300, L = 44, B = 40, T = 26, w = W - L - 12, h = H - T - B, X = v => L + (v + 1) / 2 * w, Y = v => T + (1 - (v + 1) / 2) * h;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text>`;
+  s += `<polygon points="${X(-1)},${Y(-1)} ${X(1)},${Y(1)} ${X(-1)},${Y(1)}" fill="#e7f5ef"/><polygon points="${X(-1)},${Y(-1)} ${X(1)},${Y(1)} ${X(1)},${Y(-1)}" fill="#fdf3e4"/><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="none" stroke="#e2e5ea"/>`;
+  [-1, 0, 1].forEach(v => s += `<text x="${X(v)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${v}</text><text x="${L - 6}" y="${Y(v) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${v}</text>`);
+  s += `<line x1="${X(-1)}" y1="${Y(-1)}" x2="${X(1)}" y2="${Y(1)}" stroke="#9aa3af" stroke-dasharray="4 3"/><text x="${X(-0.95)}" y="${Y(0.88)}" font-size="10" fill="#2a9d8f">closer to the bot</text><text x="${X(0.95)}" y="${Y(-0.92)}" font-size="10" text-anchor="end" fill="#c08a00">closer to your own view</text>`;
+  pts.forEach((p, i) => s += `<circle cx="${X(p.x) + ((i * 13) % 7 - 3)}" cy="${Y(p.y) + ((i * 7) % 5 - 2)}" r="4.5" fill="#2f6fed" fill-opacity=".7" stroke="#fff"/>`);
+  const above = pts.filter(p => p.y > p.x).length;
+  return s + `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">Agreement with your own view (τ)</text><text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">Agreement with the bot (τ)</text></svg>` +
+    `<div class="small muted" style="text-align:center">${above} of ${pts.length} questions closer to the bot (questions where the two rankings differ)</div>`;
+}
+function legend(items) { return `<div class="small muted" style="text-align:center">${items.map(([c, t]) => `<span style="color:${c}">●</span> ${t}`).join(' &nbsp; ')}</div>`; }
+// bubble matrix for rank-vs-rank answers (bubble area = how often)
+function bubbleSVG(pairs, xl, yl, title, color = '#2a9d8f') {
+  const n = Math.max(2, ...pairs.flat()), W = 320, H = 300, L = 44, B = 40, T = 26, w = W - L - 12, h = H - T - B;
+  const X = v => L + (v - 0.5) / n * w, Y = v => T + (n - v + 0.5) / n * h, cnt = {};   // rank 1 at the bottom-left, so agreement is the rising diagonal
+  pairs.forEach(([x, y]) => { const k = x + ',' + y; cnt[k] = (cnt[k] || 0) + 1; });
+  const mx = Math.max(...Object.values(cnt)), rmax = Math.min(w, h) / n / 2 * 0.95;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
+  for (let k = 1; k <= n; k++) s += `<rect x="${X(k) - w / n / 2}" y="${Y(k) - h / n / 2}" width="${w / n}" height="${h / n}" fill="#e7f5ef"/><text x="${X(k)}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${k}</text><text x="${L - 6}" y="${Y(k) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${k}</text>`;
+  for (const k in cnt) { const [x, y] = k.split(',').map(Number); s += `<circle cx="${X(x)}" cy="${Y(y)}" r="${Math.max(2.5, rmax * Math.sqrt(cnt[k] / mx))}" fill="${color}" fill-opacity=".75"/>`; }
+  const agree = pairs.filter(([x, y]) => x === y).length;
+  return s + `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">${xl}</text><text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text></svg>` +
+    `<div class="small muted" style="text-align:center">Shaded diagonal = same rank. Exact matches: ${pairs.length ? Math.round(100 * agree / pairs.length) : 0}% of ${pairs.length}</div>`;
+}
+function groupedBarsSVG(cats, series, title, xl, yl, percent = false) {
+  const W = 320, H = 230, L = 40, T = 26, B = 40, w = W - L - 10, h = H - T - B, mx = percent ? 112 : Math.max(1, ...series.flatMap(s => s.vals)) * 1.15;
+  const gw = w / cats.length, bw = gw * 0.8 / series.length;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text><line x1="${L}" y1="${T + h}" x2="${L + w}" y2="${T + h}" stroke="#9aa3af"/>`;
+  cats.forEach((c, i) => { series.forEach((sr, j) => { const v = sr.vals[i], bh = v / mx * h, x = L + i * gw + gw * 0.1 + j * bw; s += `<rect x="${x}" y="${T + h - bh}" width="${bw - 2}" height="${bh}" fill="${sr.c}" rx="2"/>${v ? `<text x="${x + bw / 2 - 1}" y="${T + h - bh - 3}" font-size="9" text-anchor="middle">${v}${percent ? '%' : ''}</text>` : ''}`; }); s += `<text x="${L + i * gw + gw / 2}" y="${T + h + 14}" font-size="10" text-anchor="middle" fill="#6b7280">${c}</text>`; });
+  return s + `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">${xl}</text><text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text></svg>` + legend(series.map(sr => [sr.c, sr.name]));
+}
+function seriesSVG(series, title, xl, yl, lo, hi) {
+  const W = 320, H = 220, L = 40, T = 26, B = 38, w = W - L - 10, h = H - T - B, n = Math.max(2, ...series.map(s => s.vals.length));
+  const X = i => L + i / (n - 1) * w, Y = v => T + (hi - v) / (hi - lo) * h;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text><rect x="${L}" y="${T}" width="${w}" height="${h}" fill="#fafbfc" stroke="#e2e5ea"/>`;
+  [lo, (lo + hi) / 2, hi].forEach(v => s += `<line x1="${L}" y1="${Y(v)}" x2="${L + w}" y2="${Y(v)}" stroke="#eef0f3"/><text x="${L - 5}" y="${Y(v) + 3}" font-size="10" text-anchor="end" fill="#6b7280">${v}</text>`);
+  series.filter(sr => sr.vals.length).forEach(sr => { s += `<path d="${sr.vals.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" stroke="${sr.c}" stroke-width="2"/>`; sr.vals.forEach((v, i) => s += `<circle cx="${X(i)}" cy="${Y(v)}" r="2.6" fill="${sr.c}"/>`); });
+  return s + `<text x="${L + w / 2}" y="${H - 6}" font-size="11" text-anchor="middle">${xl}</text><text transform="translate(12 ${T + h / 2}) rotate(-90)" font-size="11" text-anchor="middle">${yl}</text></svg>` + legend(series.filter(sr => sr.vals.length).map(sr => [sr.c, sr.name]));
+}
+function stackedSVG(rows, title, keys) {
+  const W = 320, rowH = 26, T = 26, L = 112, w = W - L - 10, H = T + rows.length * rowH + 10;
+  let s = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${title}</text>`;
+  rows.forEach((r, i) => { let x = L; const y = T + i * rowH; s += `<text x="${L - 6}" y="${y + 15}" font-size="10.5" text-anchor="end">${r.l}</text>`; r.parts.forEach((p, j) => { if (p > 0) { s += `<rect x="${x}" y="${y + 3}" width="${p * w}" height="${rowH - 8}" fill="${keys[j][0]}"/>${p > 0.12 ? `<text x="${x + p * w / 2}" y="${y + 16}" font-size="10" fill="#fff" text-anchor="middle">${Math.round(p * 100)}%</text>` : ''}`; x += p * w; } }); });
+  return s + `</svg>` + legend(keys);
+}
+function endSession(reason) {
+  if (SESSION.ended) return; SESSION.ended = true; currentPhase = 'end'; inRound = false; keyHandler = null;
+  if (abortCtl) { abortCtl.reject(new Abort('end')); abortCtl = null; }
+  if (resumeWaiter) { const r = resumeWaiter; resumeWaiter = null; r(); }
+  $('#overlay').style.display = 'none'; paused = false;
+  logRow({ event: 'session_end', detail: reason, response_t: performance.now() });
+  if (reason !== 'completed' && G && !G.over) {
+    const gameRows = SESSION.rows.filter(r => r.game === G.idx && r.is_practice === (G.isPractice ? 1 : 0));
+    download(`${fileBase()}_${G.isPractice ? 'practice-' + G.role : 'game' + G.idx}_partial.csv`, csvOf(gameRows));
+  }
+  download(`${fileBase()}_ALL.csv`, csvOf(SESSION.rows));
+  backup();
+  $('#top').classList.add('hidden');
+  const sm = computeSummary(); IJ.summary = sm;
+  const games = SESSION.games.filter(g => !g.practice);
+  const gtab = games.map(g => `<tr><td>${g.idx}</td><td>${g.role}</td><td>${g.mole === 0 ? 'You' : pname(g.mole)}</td><td>${g.rounds}</td><td>${g.fails}</td><td>${g.outcome.replace('_', ' ')}</td><td>${(g.role === 'agent' && g.winner === 'agents') || (g.role === 'mole' && g.winner === 'mole') ? 'won' : 'lost'}</td></tr>`).join('');
+  const metric = (l, v, n) => `<tr><td>${l}</td><td><b>${v}</b></td><td class="muted small">${n}</td></tr>`;
+  let mt = '';
+  if (sm.rks.length) mt += metric('Your suspicion ranking vs. perfect reasoner (τ)', f2(sm.rkTau), `${sm.rks.length} rankings; true Mole ranked first ${pct(sm.rkTop)} of the time`);
+  if (sm.brs.length) {
+    mt += metric("Ranking from a bot's view: match with the bot (τ)", f2(sm.brTauBot), `${sm.brs.length} questions; scored against what the bot believes given what you could know (match with its actual view ${f2(sm.brTauActual)}); match with your own view ${f2(sm.brTauOwn)}`);
+    if (sm.div.length) mt += metric('…when the bot knows different things', `${f2(sm.divTauBot)} vs ${f2(sm.divTauOwn)}`, `${sm.div.length} questions; match with bot vs. with your own view (egocentric if the second is higher)`);
+    if (sm.regR) mt += metric('Weight on bot ranking / on own ranking', `${f2(sm.regR.b1)} / ${f2(sm.regR.b2)}`, 'higher first number = better perspective-taking; second = egocentric pull');
+  }
+  if (sm.srs.length) mt += metric("As Mole: placed yourself correctly in a bot's ranking", pct(sm.srYou), `${sm.srs.length} questions; full-ranking match τ ${f2(sm.srTau)}`);
+  if (sm.rat.length) mt += metric('Suspicion ratings vs. perfect reasoner (r)', f2(sm.ratCorr), `${sm.rat.length} ratings; MAE ${f2(sm.ratMAE)}`);
+  if (sm.bp.length) {
+    mt += metric("Belief probes: error vs. bot's belief (fair)", f2(sm.bpMAE), `${sm.bp.length} probes; error vs. your own view ${f2(sm.bpEgoMAE)}`);
+    if (sm.reg) mt += metric('Weight on bot belief / on own belief', `${f2(sm.reg.b1)} / ${f2(sm.reg.b2)}`, 'higher first number = better perspective-taking; second = egocentric pull');
+  }
+  if (sm.vp.length) mt += metric('Vote predictions correct', pct(sm.vpAcc), `${sm.vp.length} predictions; chance ≈ ${pct(sm.vpChance)}`);
+  if (sm.pk.length) mt += metric('"What did they see?" correct', pct(sm.pkAcc), `${sm.pk.length} probes; perfect reasoner ${pct(sm.pkIdealAcc)}`);
+  if (sm.sp.length) mt += metric('As Mole: error reading suspicion of you', f2(sm.spMAE), `${sm.sp.length} probes`);
+  if (sm.jumps.length) mt += metric('As Mole: suspicion jump of your fails vs. passes', `${f2(sm.failJump)} / ${f2(sm.passJump)}`, 'mean rise in bots\' suspicion a fail would cause, on missions where you failed / passed (strategic = lower when failing)');
+  // ---------- plots: everything the data supports, for both answer formats ----------
+  const RR = SESSION.rows.filter(r => !r.aborted && r.is_practice === 0), EV = e => RR.filter(r => r.event === e);
+  const P = [];   // [title-for-index, svg]
+  const tau = a => a.filter(v => v !== '' && Number.isFinite(+v)).map(Number);
+  const distRows = (pairsList) => { const mx = Math.max(1, ...pairsList.flatMap(p => p.pairs.map(([a, b]) => Math.abs(a - b)))); const ks = Array.from({ length: Math.min(mx, 4) + 1 }, (_, i) => i);
+    return { cats: ks.map(k => k === 4 && mx > 4 ? '4+' : String(k)), series: pairsList.map(p => ({ name: p.name, c: p.c, vals: ks.map(k => p.pairs.length ? Math.round(100 * p.pairs.filter(([a, b]) => (k === 4 ? Math.abs(a - b) >= 4 : Math.abs(a - b) === k)).length / p.pairs.length) : 0) })) }; };
+  const distSVG = (pairsList, title) => { const d = distRows(pairsList); return groupedBarsSVG(d.cats, d.series, title, 'Places off (0 = exact)', '% of answers', true) + `<div class="small muted" style="text-align:center">Mean places off: ${pairsList.map(p => `${p.name} ${(p.pairs.reduce((s, [a, b]) => s + Math.abs(a - b), 0) / Math.max(1, p.pairs.length)).toFixed(2)}`).join(' · ')}</div>`; };
+  // 1. own suspicion vs perfect reasoner
+  const rkItems = EV('rank'), sumR = EV('rank_summary');
+  if (rkItems.length) {
+    P.push(bubbleSVG(rkItems.map(r => [+r.ideal_rank, +r.response]), 'Perfect reasoner\'s rank', 'Your rank', 'Your suspicion ranking vs. perfect reasoner'));
+    P.push(distSVG([{ name: 'vs. perfect reasoner', c: '#2f6fed', pairs: rkItems.map(r => [+r.ideal_rank, +r.response]) }], 'Your suspicion ranking: how far off'));
+  }
+  if (sm.rat.length) P.push(scatterSVG(sm.rat.map(r => ({ x: +r.ideal_full, y: +r.response, c: r.truth ? '#d64545' : '#2f6fed' })), 'Perfect reasoner (%)', 'Your rating (%)', 'Suspicion ratings vs. perfect reasoner') + legend([['#d64545', 'the real Mole'], ['#2f6fed', 'agents']]));
+  // 3. ranking from a bot's view: vs the bot (fair) and vs your own view
+  const brItems = EV('belief_rank');
+  if (brItems.length) {
+    P.push(bubbleSVG(brItems.map(r => [+r.fair_rank, +r.response]), "Bot's rank (fair)", 'Your answer', "From a bot's view: you vs. the bot"));
+    P.push(bubbleSVG(brItems.map(r => [+r.own_rank, +r.response]), 'Your own rank', 'Your answer', "From a bot's view: you vs. your own view", '#e9a23b'));
+    const div = brItems.filter(r => +r.fair_rank !== +r.own_rank);   // only players where the two benchmarks disagree
+    P.push(distSVG([{ name: 'vs. the bot', c: '#2a9d8f', pairs: div.map(r => [+r.fair_rank, +r.response]) }, { name: 'vs. your own view', c: '#e9a23b', pairs: div.map(r => [+r.own_rank, +r.response]) }], "From a bot's view: how far off") +
+      `<p class="small muted" style="text-align:center">Only players the bot and you rank differently. Perspective-taking = green piled at 0.</p>`);
+    const sumB = sm.brs.filter(r => r.tau_fair !== '' && r.tau_own !== '' && Number.isFinite(+r.tau_fair) && Number.isFinite(+r.tau_own) && +r.tau_fair_own < 0.99);
+    if (sumB.length) P.push(tauScatterSVG(sumB.map(r => ({ x: +r.tau_own, y: +r.tau_fair })), "Each question: closer to the bot or to you?"));
+  }
+  if (sm.brs.length) {
+    P.push(barsSVG([{ l: 'with the bot', v: sm.div.length ? sm.divTauBot : sm.brTauBot, c: '#2a9d8f' }, { l: 'with your own view', v: sm.div.length ? sm.divTauOwn : sm.brTauOwn, c: '#e9a23b' }], "Answers from a bot's view match…", 'Rank agreement τ'));
+    if (sm.regR) P.push(barsSVG([{ l: "Bot's ranking", v: sm.regR.b1, c: '#2a9d8f' }, { l: 'Your own ranking', v: sm.regR.b2, c: '#e9a23b' }], 'What your answers follow', 'Regression weight'));
+  }
+  if (sm.bp.length) {
+    P.push(scatterSVG(sm.bp.map(r => ({ x: +r.fair_belief, y: +r.response, c: Math.abs(r.fair_belief - r.own_belief) > 0.2 ? '#d64545' : '#2f6fed' })), "Bot's belief (fair, %)", 'Your answer (%)', 'Belief questions: you vs. the bot') + legend([['#d64545', "bot's view differs from yours by > 20 pts"], ['#2f6fed', 'similar views']]));
+    P.push(scatterSVG(sm.bp.map(r => ({ x: +r.own_belief, y: +r.response, c: '#e9a23b' })), 'Your own belief (%)', 'Your answer (%)', 'Belief questions: you vs. your own view'));
+    if (sm.reg) P.push(barsSVG([{ l: "Bot's belief", v: sm.reg.b1, c: '#2a9d8f' }, { l: 'Your own belief', v: sm.reg.b2, c: '#e9a23b' }], 'What your answers follow', 'Regression weight'));
+  }
+  // 4. learning across the session
+  const curve = (rows, f) => rows.map(r => +r[f]).filter(Number.isFinite);
+  const c1 = curve(sumR, 'tau_ideal'), c2 = curve(sm.brs, 'tau_fair');
+  if (c1.length > 2 || c2.length > 2) P.push(seriesSVG([{ name: 'own ranking vs. perfect reasoner', c: '#2f6fed', vals: c1 }, { name: "bot's view vs. bot", c: '#2a9d8f', vals: c2 }], 'Agreement over the session (τ)', 'Question number', 'τ', -1, 1));
+  // 5. as the Mole: reading suspicion of you
+  const srItems = EV('susp_rank');
+  if (srItems.length) {
+    P.push(bubbleSVG(srItems.map(r => [+r.fair_rank, +r.response]), "Bot's rank (fair)", 'Your answer', 'As Mole: how a bot ranks everyone', '#8e5cd9'));
+    P.push(distSVG([{ name: 'vs. the bot', c: '#8e5cd9', pairs: srItems.map(r => [+r.fair_rank, +r.response]) }, { name: 'vs. your own view', c: '#e9a23b', pairs: srItems.map(r => [+r.own_rank, +r.response]) }], 'As Mole: how far off'));
+  }
+  if (sm.sp.length) P.push(scatterSVG(sm.sp.map(r => ({ x: +r.fair_belief, y: +r.response, c: '#8e5cd9' })), "Bot's suspicion of you (%)", 'Your answer (%)', 'As Mole: reading suspicion of you'));
+  // 6. as the Mole: did you fail when the blame would spread?
+  if (sm.jumps.length) P.push(stripSVG(sm.jumps, 'As Mole: when you chose to fail', "Rise in bots' suspicion a fail would cause") + `<p class="small muted" style="text-align:center">A strategic Mole fails when the rise is small (blame spreads) and passes when it is large (it would be exposed).</p>`);
+  // 7. reading hidden peeks
+  if (sm.pk.length) P.push(scatterSVG(sm.pk.map(r => ({ x: +r.ideal_full, y: +r.response, c: +r.truth ? '#d64545' : '#2f6fed' })), 'Perfect reasoner: chance it saw FAIL (%)', 'Your answer (%)', '"What did they see?"') + legend([['#d64545', 'it really saw FAIL'], ['#2f6fed', 'it really saw PASS']]));
+  // 8. vote predictions
+  if (sm.vp.length) P.push(barsSVG([{ l: 'your predictions', v: sm.vpAcc, c: '#2a9d8f' }, { l: 'chance', v: sm.vpChance, c: '#9aa3af' }], 'Predicting how a bot votes', 'Proportion correct'));
+  // 9. decision quality by type
+  const DEC = games.flatMap(g => (g.analysis?.decisions || []).map(d => ({ ...d, role: g.role })));
+  const kinds = [['Team pick', 'agent', 'Team picks (Agent)'], ['Vote', 'agent', 'Votes (Agent)'], ['Team pick', 'mole', 'Team picks (Mole)'], ['Chip', 'mole', 'Chips (Mole)'], ['Vote', 'mole', 'Votes (Mole)']]
+    .map(([k, r, l]) => ({ l, a: DEC.filter(d => d.kind === k && d.role === r) })).filter(x => x.a.length);
+  if (kinds.length) P.push(stackedSVG(kinds.map(x => ({ l: x.l, parts: ['best', 'ok', 'poor'].map(gr => x.a.filter(d => d.grade === gr).length / x.a.length) })), 'Quality of your decisions', [['#1f9d55', 'best'], ['#c08a00', 'reasonable'], ['#d64545', 'suboptimal']]));
+  const plots = P.length ? `<div class="plotgrid">${P.map(x => `<div>${x}</div>`).join('')}</div>` : '';
+  scr.innerHTML = `<div class="card"><h1>Thanks — session ${reason === 'completed' ? 'complete' : 'ended'}</h1>
+    <p class="muted small">Participant ${S.pid || 'anon'} · ${SESSION.rows.length} rows · data downloaded as <code>${fileBase()}_ALL.csv</code> and backed up in this browser.</p>
+    ${games.length ? `<h2>Games</h2><table class="sum"><tr><th>#</th><th>Role</th><th>Mole</th><th>Rounds</th><th>Fails</th><th>Outcome</th><th>You</th></tr>${gtab}</table>` : ''}
+    ${mt ? `<h2 style="margin-top:14px">Key results</h2><table class="sum">${mt}</table>` : ''}
+    ${playSummary(games) ? `<h2 style="margin-top:14px">Your play</h2><table class="sum">${playSummary(games)}</table><p class="small muted">Each team pick, chip and vote is judged against the best choice given what you knew at the time (not hindsight).</p>` : ''}
+    ${plots ? `<h2 style="margin-top:14px">Plots</h2>${plots}` : ''}
+    ${games.length ? `<h2 style="margin-top:14px">Game by game</h2>` + games.map(g => `<details class="deb"><summary>Game ${g.idx} — ${g.role === 'mole' ? 'you were the Mole' : 'Agent; Mole was ' + pname(g.mole)} — ${(g.role === 'agent' && g.winner === 'agents') || (g.role === 'mole' && g.winner === 'mole') ? 'won' : 'lost'}</summary>${debriefHTML(g)}</details>`).join('') : ''}
+    <div class="btnrow"><button class="btn" id="dlAll">Download all data again</button></div></div>`;
+  $('#dlAll').onclick = () => download(`${fileBase()}_ALL.csv`, csvOf(SESSION.rows));
+}
+
+IJ.state = () => ({ G, S, paused, inRound, roundAttempt, phase: currentPhase, ended: SESSION.ended });
+if (QS.get('mode') === 'custom') setupScreen(); else { landingScreen(); if (QS.get('mode') === 'standard') { $('#quickBtn').classList.add('pick'); $('#l_pid').focus(); } }
+</script>
+</body>
+</html>

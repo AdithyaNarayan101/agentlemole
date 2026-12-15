@@ -2,7 +2,7 @@
 // Usage: node tests/balance_sim.js '{"N":300,"S":{"target":5},"R":{"baitMax":1,"revealMin":0.5},"cells":[["name","loyal",true,{"audit":"ideal","c":0.5}]]}'
 // Mirrors bot R from the page; R.baitMax / R.revealMin default to the page's values.
 const fs = require('fs');
-const html = fs.readFileSync(require('path').join(__dirname, '../tasks/double-agent.html'), 'utf8');
+const html = fs.readFileSync(require('path').join(__dirname, '../tasks/a-gentle-mole.html'), 'utf8');
 const a = html.indexOf('/* ---------------- Model'), b = html.indexOf('/* ---------------- Session state');
 const modelSrc = html.slice(a, b);
 const args = JSON.parse(process.argv[2] || '{}');

@@ -5,7 +5,7 @@ OUT, MODE = sys.argv[1], sys.argv[2]
 SET = json.loads(sys.argv[3]) if len(sys.argv) > 3 else {}
 PAUSE_AT = SET.pop('_pause_at', None); HIDE_AT = SET.pop('_hide_at', None); SHOTS = SET.pop('_shots', True); STANDARD = SET.pop('_standard', False)
 os.makedirs(OUT, exist_ok=True)
-URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../tasks/double-agent.html')) + '?fast=1' + ('' if STANDARD else '&mode=custom')
+URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../tasks/a-gentle-mole.html')) + '?fast=1' + ('' if STANDARD else '&mode=custom')
 random.seed(int(os.environ.get('SEED', '11'))); W_FAIR = float(os.environ.get('W_BOT', '0.6')); W_OWN = 1 - W_FAIR
 clamp = lambda v: max(0, min(100, int(round(v))))
 with sync_playwright() as p:

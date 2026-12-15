@@ -146,7 +146,7 @@ R can't see your misfires, so after one of them R's view of you, and (if R is a 
 
 
 ## Both Moles setting (Dec 2026)
-- **Status:** implemented in the bot version (`double-agent.html`) and in pass-and-play (`double-agent-duo.html`), off by default.
+- **Status:** implemented in the bot version (`a-gentle-mole.html`) and in pass-and-play (`a-gentle-mole-duo.html`), off by default.
 - **Rules:**
   - Moles can't audit; they hide or reveal.
   - Revealing to a loyal partner loses.
@@ -200,7 +200,7 @@ R can't see your misfires, so after one of them R's view of you, and (if R is a 
 - **Not tuned yet:** see "Balance simulation" below (done; two bot changes).
 
 ## Balance simulation, Double Agent bot version (Dec 2026)
-Script: `tests/balance_sim.js` (Node; loads the model code straight from tasks/double-agent.html and plays bot R against scripted players). 300 games per cell; win = the player's side wins.
+Script: `tests/balance_sim.js` (Node; loads the model code straight from tasks/a-gentle-mole.html and plays bot R against scripted players). 300 games per cell; win = the player's side wins.
 
 **Scripted players.**
 - Loyal: *ideal-c* (audits if the Bayesian suspicion of R > c, c = 0.3…0.8; best c reported), *tally-1* / *tally-2* (audits after ≥1 / ≥2 failures it didn't cause), *never* (never audits).
@@ -242,7 +242,7 @@ Script: `tests/balance_sim.js` (Node; loads the model code straight from tasks/d
 - **Still loyal-favoured for typical play.** A mid-skill player wins ~0.8 as loyal but only ~0.15–0.3 as a Mole. If you want closer roles, the cleanest lever is **target 6★** (perfect Mole 0.84 → 0.69, loyal-vs-loyal false alarms down), but it also lowers strategic Moles to ~0.13. Not applied.
 
 ## Debrief plots from gameplay (Dec 2026, bot version)
-Added `sessionPlotsHTML` to tasks/double-agent.html: wins by matchup, R's suspicion of you per game (all four pairings), perfect-reasoner suspicion of R per game (four pairings), sabotage vs heat, audit/reveal decisions vs suspicion, decision quality by game. The analysis records now also keep R's actual belief each round (`rSusp`), the heat before each Mole chip (`heat`, also logged as `fair` on Mole `chip` rows), and the perfect reasoner's suspicion at each showdown decision (`p`). Pass-and-play does not have these plots yet.
+Added `sessionPlotsHTML` to tasks/a-gentle-mole.html: wins by matchup, R's suspicion of you per game (all four pairings), perfect-reasoner suspicion of R per game (four pairings), sabotage vs heat, audit/reveal decisions vs suspicion, decision quality by game. The analysis records now also keep R's actual belief each round (`rSusp`), the heat before each Mole chip (`heat`, also logged as `fair` on Mole `chip` rows), and the perfect reasoner's suspicion at each showdown decision (`p`). Pass-and-play does not have these plots yet.
 - Notebook: section 3b of analysis/double_agent_analysis.ipynb draws the same plots for every participant and adds heat sensitivity, agreement with the >50% rule at showdowns, and decision quality (mean and slope over games) to the participant table. `partner_susp_actual` on `outcome` rows is now logged in every game (it was blank when you were loyal and R a Mole). data/example/double_agent/ was regenerated from the current version (P01 Standard with questions off, P02–P03 eight games with all questions on).
 
 ## Notebooks switched to plotly (Dec 2026)
@@ -250,4 +250,12 @@ All plots in both analysis notebooks now use plotly (interactive; hover shows pa
 
 ## Two-player analysis notebook (Dec 2026)
 New `analysis/double_agent_duo_analysis.ipynb` for pass-and-play data: overview per game, wins by role per player, endings by game type, failure tracks (whose chip failed), chip behaviour (sabotage by stake, baits), showdown decisions vs the perfect reasoner, decision quality by game, per-player summary CSV. Planned next: suspicion traces from each player's view, reader-vs-readable scores, two-Mole reveal patterns, bait → confession, sabotage vs heat.
-Logging changes in tasks/double-agent-duo.html so those are possible: `ideal` on `outcome` rows is now also logged for Moles when two Moles are possible (was blank), and Mole `chip` rows carry `fair` = heat (partner's likely suspicion of you before the chip). tests/sim_duo.py takes env vars SEED, PIDA, PIDB, P_SAB, P_AUDIT, P_BAIT, P_REVEAL; data/example/double_agent_duo/ holds three simulated pairs made with different rates.
+Logging changes in tasks/a-gentle-mole-duo.html so those are possible: `ideal` on `outcome` rows is now also logged for Moles when two Moles are possible (was blank), and Mole `chip` rows carry `fair` = heat (partner's likely suspicion of you before the chip). tests/sim_duo.py takes env vars SEED, PIDA, PIDB, P_SAB, P_AUDIT, P_BAIT, P_REVEAL; data/example/double_agent_duo/ holds three simulated pairs made with different rates.
+
+## Renamed (Dec 15 2026)
+Double Agent → **A Gentle Mole** (the hidden AGENT); Inside Job → **The Molecule** (the hidden MOLE). Project: **S.U.S**.
+- Pages: tasks/a-gentle-mole.html, tasks/a-gentle-mole-duo.html, tasks/the-molecule.html; the old file names are redirect stubs that keep the ?query.
+- Visible names (tab titles, start screens with AGENT / MOLE in red, custom-settings headers, instructions, links between games) updated.
+- Data file names: agentlemole_…, agentlemole-duo_…, themolecule_… (was doubleagent_…, doubleagent-duo_…, insidejob_…). localStorage backup keys unchanged, so a backup saved before the rename can still be recovered.
+- Notebooks renamed: analysis/a_gentle_mole_analysis.ipynb, a_gentle_mole_duo_analysis.ipynb, the_molecule_analysis.ipynb. Data folders (data/double_agent, data/double_agent_duo, data/inside_job, data/example/…) and env vars (DA_DATA, DUO_DATA, IJ_DATA) unchanged.
+- README.md is now just the tagline; its previous contents are in GUIDE.md. Older entries in these notes keep the old names and paths.

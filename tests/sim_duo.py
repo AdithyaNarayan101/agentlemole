@@ -7,7 +7,7 @@ import sys, os, json, random, time, collections
 from playwright.sync_api import sync_playwright
 OUT, DEV = sys.argv[1], sys.argv[2]; DO_PAUSE = '--pause' in sys.argv; BOTH = '--both-moles' in sys.argv; CHOOSE = '--loyal-choose' in sys.argv; NOACC = '--no-accidents' in sys.argv
 os.makedirs(OUT, exist_ok=True); random.seed(int(os.environ.get('SEED', 11)))   # env SEED, PIDA, PIDB, P_SAB, P_AUDIT, P_BAIT, P_REVEAL: vary example pairs
-URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../tasks/double-agent-duo.html')) + '?fast=1'
+URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../tasks/a-gentle-mole-duo.html')) + '?fast=1'
 errors, shots, downloads, leaks = [], set(), [], []
 def shot(pg, tag):
     if tag in shots: return

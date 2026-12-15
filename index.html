@@ -12,6 +12,7 @@ main{width:100%;max-width:880px;margin:0 auto;padding:32px 16px;display:grid;gri
 .game{display:flex;flex-direction:column;border:1px solid #333b46;border-radius:16px;background:linear-gradient(180deg,#141920,#0c0f13);padding:26px 22px 20px}
 .kind{font:700 .7rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.22em;color:#8e98a5}
 h2{margin:6px 0 8px;font:900 1.7rem/1.1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.08em}
+h2 .hid{color:#ff6b6b}
 p{color:#b5bdc8;margin:0 0 22px;flex:1}
 a.play{text-decoration:none;font:800 .76rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:#ff6b6b;border:2px solid #ff6b6b;border-radius:6px;padding:10px 13px;transition:background .15s,color .15s}
 a.play:hover,a.play:focus-visible{background:#ff6b6b;color:#0b0d10;outline:none}
@@ -31,21 +32,21 @@ a.btn:hover,a.btn:focus-visible{border-color:#d9dde3;color:#e7eaee;outline:none}
   </header>
   <section class="game">
     <div class="kind">2 PLAYER</div>
-    <h2>DOUBLE AGENT</h2>
+    <h2 aria-label="A Gentle Mole"><span class="hid" title="there's an agent in here">A GENT</span>LE MOLE</h2>
     <p>You and one partner run operations together. Either of you might be the Mole.</p>
     <div class="btns">
-      <a class="play" href="tasks/double-agent.html?mode=standard">PLAY NOW</a>
-      <a class="btn" href="tasks/double-agent-duo.html">PASS AND PLAY</a>
-      <a class="btn" href="tasks/double-agent.html?mode=custom">CUSTOM</a>
+      <a class="play" href="tasks/a-gentle-mole.html?mode=standard">PLAY NOW</a>
+      <a class="btn" href="tasks/a-gentle-mole-duo.html">PASS AND PLAY</a>
+      <a class="btn" href="tasks/a-gentle-mole.html?mode=custom">CUSTOM</a>
     </div>
   </section>
   <section class="game">
     <div class="kind">MULTIPLAYER</div>
-    <h2>INSIDE JOB</h2>
+    <h2 aria-label="The Molecule">THE <span class="hid" title="there's a mole in here">MOLE</span>CULE</h2>
     <p>Run missions with a team of agents. One of them is the Mole.</p>
     <div class="btns">
-      <a class="play" href="tasks/inside-job.html?mode=standard">PLAY NOW</a>
-      <a class="btn" href="tasks/inside-job.html?mode=custom">CUSTOM</a>
+      <a class="play" href="tasks/the-molecule.html?mode=standard">PLAY NOW</a>
+      <a class="btn" href="tasks/the-molecule.html?mode=custom">CUSTOM</a>
     </div>
   </section>
 </main>

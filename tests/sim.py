@@ -11,7 +11,7 @@ HIDE_AT = SET.pop('_hide_at', None)
 SHOTS = SET.pop('_shots', True)
 STANDARD = SET.pop('_standard', False)
 os.makedirs(OUT, exist_ok=True)
-URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../tasks/inside-job.html')) + '?fast=1&debug=1&mode=custom'
+URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../tasks/the-molecule.html')) + '?fast=1&debug=1&mode=custom'
 random.seed(int(os.environ.get('SEED', '7')))
 W_BOT = float(os.environ.get('W_BOT', '0.6')); W_OWN = 1 - W_BOT
 KEYP = float(os.environ.get('KEYP', '0.3'))
