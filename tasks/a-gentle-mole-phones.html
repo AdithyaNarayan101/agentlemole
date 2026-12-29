@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07090c">
+<title>A Gentle Mole — two phones</title>
+<!--
+  A Gentle Mole with two phones and nothing else: one phone HOSTS, the other JOINS with a code (or by scanning a QR code).
+  The phones connect directly with WebRTC (PeerJS). A free public PeerJS server (0.peerjs.com) only helps them find
+  each other; game messages then go phone to phone (or through PeerJS's relay if a network blocks direct links).
+
+  The host phone runs the game itself in an invisible frame (a-gentle-mole-phones-game.html in table mode) plus its own
+  player view (Player A). The joining phone shows Player B's view. This page only relays messages between them:
+     game frame  —/send→  this page  → Player A frame (same phone)  or  —WebRTC→ the other phone → Player B frame
+     player frames —/reply→ (the same way back) → game frame
+  Privacy: each phone only receives its own player's private turns; shared screens carry no roles until a game ends.
+  Data: at the end both phones get the session's CSV, to save or share. Nothing is uploaded anywhere.
+
+  Own PeerJS server (optional):  ?peerhost=your.host&peerport=443&peerpath=/&peersecure=1
+-->
+<style>
+:root{--red:#ff5a5a;--ink:#e9edf2;--muted:#9aa4b1;--line:#2a313b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#07090c;color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px calc(28px + env(safe-area-inset-bottom));text-align:center;gap:6px}
+h1{font:900 2.3rem/1.05 Georgia,serif;letter-spacing:.06em;margin:0}
+h1 .hid{color:var(--red)}
+.sub{font:600 .85rem ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--muted);margin-bottom:18px}
+.brief{max-width:420px;color:#c3cad3;margin:0 0 16px}
+.btn{display:block;width:100%;max-width:340px;margin:6px auto;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:#11151b;color:var(--ink);font:700 1.05rem system-ui,sans-serif;cursor:pointer}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.5}
+label{display:block;max-width:340px;margin:8px auto;text-align:left;font:700 .72rem ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--muted)}
+input{display:block;width:100%;margin-top:6px;padding:14px;border-radius:12px;border:1px solid var(--line);background:#0d1015;color:var(--ink);font:600 1.1rem system-ui,sans-serif}
+#code{font:800 1.6rem ui-monospace,Menlo,monospace;letter-spacing:.3em;text-transform:uppercase;text-align:center}
+.msg{min-height:1.4em;color:#ff8a8a;font-size:.92rem;margin-top:6px;max-width:360px}
+.foot{margin-top:18px;font:600 .66rem ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#59626e}
+.foot a{color:#8a94a1}
+.hidden{display:none!important}
+.fr{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f2f0eb}
+.fr.back{opacity:0;pointer-events:none;z-index:1}     /* still rendered (timers and frames keep running) */
+.fr.front{opacity:1;z-index:2}
+#net{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;background:#b91c1c;color:#fff;border-radius:999px;padding:6px 14px;font:700 .8rem system-ui,sans-serif;box-shadow:0 4px 14px #0005;max-width:92vw;text-align:center}
+#menuBtn{position:fixed;left:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:8;background:#1c2230e6;color:#e7eaee;border:0;border-radius:999px;padding:6px 12px;font:700 .8rem system-ui,sans-serif}
+#menu{position:fixed;inset:0;z-index:10;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px}
+#menu .box{background:#11151b;border:1px solid var(--line);border-radius:16px;padding:18px;max-width:360px;width:100%;text-align:center}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:9;background:#11151b;border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+body.withbar .fr{height:calc(100% - 118px)}   /* keep the debrief readable above the data bar */
+#bar b{width:100%;text-align:center;font-size:.9rem}
+#bar .btn{width:auto;flex:1 1 140px;margin:0;padding:12px}
+</style>
+</head>
+<body>
+<div id="home" class="wrap">
+  <h1 aria-label="A Gentle Mole"><span class="hid">A GENT</span>LE MOLE</h1>
+  <div class="sub">TWO PHONES · ONE HOSTS, ONE JOINS</div>
+  <p class="brief">Each player uses their own phone. One of you hosts a game; the other joins it with the host's code.</p>
+  <button class="btn red" id="hostBtn">Host a game</button>
+  <button class="btn" id="joinBtn">Join a game</button>
+  <div class="msg" id="homeMsg"></div>
+  <div class="foot"><a href="a-gentle-mole-local.html">No internet? Connect by QR code →</a><br><a href="../index.html">← All games</a> · NOTHING IS UPLOADED</div>
+</div>
+<div id="join" class="wrap hidden">
+  <h1 aria-label="A Gentle Mole"><span class="hid">A GENT</span>LE MOLE</h1>
+  <div class="sub">JOIN A GAME</div>
+  <label>CODE FROM THE HOST <input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text"></label>
+  <label>YOUR ID (OPTIONAL) <input id="pid" autocomplete="off" placeholder="e.g. P002"></label>
+  <button class="btn red" id="goJoin">Join</button>
+  <button class="btn" id="backBtn">Back</button>
+  <div class="msg" id="joinMsg"></div>
+</div>
+<div id="wait" class="wrap hidden"><div class="sub" id="waitTxt">CONNECTING…</div></div>
+<div id="net" class="hidden"></div>
+<button id="menuBtn" class="hidden">⋯ Host</button>
+<div id="menu" class="hidden"><div class="box">
+  <div class="sub" style="margin-bottom:6px">JOIN CODE</div><div id="menuCode" style="font:800 2rem ui-monospace,Menlo,monospace;letter-spacing:.2em;margin-bottom:12px"></div>
+  <button class="btn" id="endBtn">End the session and save the data</button>
+  <button class="btn" id="closeMenu">Close</button>
+</div></div>
+<div id="bar" class="hidden"><b>Session data is ready.</b><button class="btn red" id="saveBtn">Save file</button><button class="btn hidden" id="shareBtn">Share…</button></div>
+
+<script src="vendor/peerjs.min.js"></script>
+<script>
+'use strict';
+const QS = new URLSearchParams(location.search);
+const GAME = 'a-gentle-mole-phones-game.html';
+const PASS = ['fast'].filter(k => QS.get(k)).map(k => `&${k}=${encodeURIComponent(QS.get(k))}`).join('');
+const PEERQ = ['peerhost', 'peerport', 'peerpath', 'peersecure'].filter(k => QS.get(k)).map(k => `&${k}=${encodeURIComponent(QS.get(k))}`).join('');
+const PREFIX = 'agentle-mole-';                               // id on the PeerJS server: prefix + code
+const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';               // no I, L, O, 0, 1
+const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(5)), v => ALPH[v % ALPH.length]).join('');
+const ORIGIN = location.origin;
+const $ = q => document.querySelector(q);
+function peerOpts() {
+  const o = { debug: 1 };
+  if (QS.get('peerhost')) { o.host = QS.get('peerhost'); o.port = +(QS.get('peerport') || 443); o.path = QS.get('peerpath') || '/'; o.secure = QS.get('peersecure') !== '0'; }
+  return o;
+}
+let peer = null, conn = null, ROLE = null, CODE = '', engine = null, hand = null, partnerPid = '', started = false, ended = false;
+const pending = {}, outbox = [];
+let allFile = null;
+window.DA_PHONES = { pending, get conn() { return conn; }, get role() { return ROLE; }, get code() { return CODE; } };   // for tests
+
+function show(id) { ['home', 'join', 'wait'].forEach(x => $('#' + x).classList.toggle('hidden', x !== id)); }
+function net(ok, txt) { $('#net').classList.toggle('hidden', ok); if (!ok) $('#net').textContent = txt; }
+function frame(src, front) { const f = document.createElement('iframe'); f.className = 'fr ' + (front ? 'front' : 'back'); f.src = src; f.title = 'A Gentle Mole'; document.body.appendChild(f); return f; }
+function front(f) { [engine, hand].forEach(x => { if (x) x.className = 'fr ' + (x === f ? 'front' : 'back'); }); }
+const toFrame = (f, msg) => { if (f && f.contentWindow) f.contentWindow.postMessage(msg, ORIGIN); };
+let wake = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && !document.hidden) wake = await navigator.wakeLock.request('screen'); } catch (e) { } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ROLE) keepAwake(); });
+window.addEventListener('beforeunload', e => { if (started && !ended) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- data file ---------- */
+const CHUNK = 16000;
+function sendFile(c, f) {   // in pieces: a single message over the phone-to-phone link is limited in size
+  const n = Math.max(1, Math.ceil(f.text.length / CHUNK));
+  for (let i = 0; i < n; i++) c.send({ filePart: { name: f.name, i, n, part: f.text.slice(i * CHUNK, (i + 1) * CHUNK) } });
+}
+const parts = {};
+function gotPart(p) {
+  const k = p.name; (parts[k] = parts[k] || [])[p.i] = p.part;
+  if (parts[k].filter(x => x != null).length === p.n) { saveFile(k, parts[k].join('')); delete parts[k]; }
+}
+function saveFile(name, text) {
+  if (!/_ALL\.csv$/.test(name)) return;                       // per-game files are inside the ALL file too
+  allFile = { name, text }; ended = true; $('#bar').classList.remove('hidden'); document.body.classList.add('withbar'); $('#menuBtn').classList.add('hidden');
+  const f = new File([text], name, { type: 'text/csv' });
+  $('#shareBtn').classList.toggle('hidden', !(navigator.canShare && navigator.canShare({ files: [f] })));
+  if (ROLE === 'host' && conn && conn.open) sendFile(conn, allFile);
+}
+$('#saveBtn').onclick = () => { if (!allFile) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([allFile.text], { type: 'text/csv' })); a.download = allFile.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); };
+$('#shareBtn').onclick = async () => { try { await navigator.share({ files: [new File([allFile.text], allFile.name, { type: 'text/csv' })], title: allFile.name }); } catch (e) { } };
+
+/* ---------- HOST: runs the game; relays Player B's turns over the connection ---------- */
+function keepPending(to, msg) {   // the open question for each player, re-sent if their phone reconnects
+  if (msg.type === 'ask') pending[to] = msg;
+  else if (['idle', 'show', 'end', 'wait'].includes(msg.type) || (msg.type === 'cancel' && pending[to] && pending[to].id === msg.id)) delete pending[to];
+}
+function sendTo(to, msg) {
+  keepPending(to, msg);
+  if (to === 'A') toFrame(hand, { labMsg: msg });
+  else if (to === 'B' && conn && conn.open) conn.send({ labMsg: msg });
+}
+function fromPlayer(seat, body) {
+  const msg = (body && body.msg) || {};
+  if (msg.type === 'answer' && pending[seat] && pending[seat].id === msg.id) delete pending[seat];
+  toFrame(engine, { labMsg: Object.assign({}, msg, { seat }) });
+}
+function presence() { toFrame(engine, { labMsg: { type: 'presence', on: { T: true, A: true, B: !!(conn && conn.open) }, pidB: partnerPid } }); }
+function host() {
+  ROLE = 'host'; keepAwake(); show('wait'); $('#waitTxt').textContent = 'SETTING UP…';
+  CODE = newCode();
+  peer = new Peer(PREFIX + CODE, peerOpts());
+  peer.on('open', () => {
+    const joinURL = `${location.origin}${location.pathname}?join=${CODE}${PEERQ}`;
+    engine = frame(`${GAME}?p2p=1&room=${CODE}&join_url=${encodeURIComponent(joinURL)}${PASS}`, true);
+    hand = frame(`${GAME}?p2p=1&seat=A${PASS}`, false);
+    $('#menuCode').textContent = CODE;
+  });
+  peer.on('connection', c => {
+    c.on('open', () => {
+      if (conn && conn !== c) { try { conn.close(); } catch (e) { } }
+      conn = c; net(true);
+      c.send({ labMsg: { type: 'hello', seat: 'B' } });
+      if (pending.B) c.send({ labMsg: Object.assign({}, pending.B, { resent: 1 }) });
+      if (allFile) sendFile(c, allFile);
+      presence();
+    });
+    c.on('data', d => {
+      if (c !== conn || !d) return;
+      if (d.reply) fromPlayer('B', d.reply);
+      else if (d.hi) { partnerPid = String(d.hi.pid || '').slice(0, 40); presence(); }
+    });
+    c.on('close', () => { if (c === conn) { conn = null; presence(); if (started && !ended) net(false, 'Your partner is disconnected. The game waits until they reconnect.'); } });
+  });
+  peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch (e) { } }, 1000); });   // lost the PeerJS server only; the game link may still be fine
+  peer.on('error', err => {
+    if (err.type === 'unavailable-id') { peer.destroy(); return host(); }      // code already taken: pick another
+    if (!engine) { show('home'); $('#homeMsg').textContent = `Couldn't set up the game (${err.type}). Check the internet connection and try again.`; ROLE = null; }
+  });
+}
+/* ---------- JOINER: shows Player B's turns; sends answers back ---------- */
+let joinTries = 0, everOpen = false;
+function join(code, pid) {
+  ROLE = 'join'; CODE = code; keepAwake(); show('wait'); $('#waitTxt').textContent = `JOINING ${code}…`;
+  peer = new Peer(peerOpts());
+  peer.on('open', () => connect(pid));
+  peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch (e) { } }, 1000); });
+  peer.on('error', err => {
+    if (err.type === 'peer-unavailable') {
+      if (!everOpen) { try { peer.destroy(); } catch (e) { } ROLE = null; show('join'); $('#joinMsg').textContent = `No game with code ${code} right now. Check the code, and that the host's screen is on.`; }
+      else setTimeout(() => connect(pid), 2500);
+    } else if (!everOpen) { try { peer.destroy(); } catch (e) { } ROLE = null; show('join'); $('#joinMsg').textContent = `Couldn't connect (${err.type}). Check the internet connection and try again.`; }
+  });
+}
+function connect(pid) {
+  const c = peer.connect(PREFIX + CODE, { reliable: true, serialization: 'json' });
+  const t = setTimeout(() => { if (!c.open) { try { c.close(); } catch (e) { } if (everOpen) connect(pid); else if (++joinTries < 3) connect(pid); } }, 10000);
+  c.on('open', () => {
+    clearTimeout(t); everOpen = true; conn = c; net(true);
+    c.send({ hi: { pid } });
+    while (outbox.length) c.send(outbox.shift());
+    if (!hand) { hand = frame(`${GAME}?p2p=1&seat=B${PASS}`, true); started = true; }
+  });
+  c.on('data', d => { if (c !== conn || !d) return; if (d.labMsg) toFrame(hand, { labMsg: d.labMsg }); else if (d.filePart) gotPart(d.filePart); });
+  c.on('close', () => { if (c !== conn) return; conn = null; if (!ended) { net(false, 'Connection lost. Reconnecting…'); setTimeout(() => connect(pid), 2000); } });
+}
+/* ---------- messages from this phone's frames ---------- */
+window.addEventListener('message', e => {
+  if (e.origin !== ORIGIN || !e.data) return;
+  const d = e.data, src = e.source;
+  if (engine && src === engine.contentWindow) {
+    if (d.labReady) presence();
+    else if (d.labStarted) { started = true; front(hand); $('#menuBtn').classList.remove('hidden'); }
+    else if (d.labPost === '/send') sendTo(d.body.to, d.body.msg);
+    else if (d.labPost === '/save') saveFile(d.body.name, d.body.text);
+  } else if (hand && src === hand.contentWindow) {
+    if (d.labReady) {
+      if (ROLE === 'host') { toFrame(hand, { labMsg: { type: 'hello', seat: 'A' } }); if (pending.A) toFrame(hand, { labMsg: pending.A }); }
+      else if (conn && conn.open) toFrame(hand, { labMsg: { type: 'hello', seat: 'B' } });
+    } else if (d.labPost === '/reply') {
+      if (ROLE === 'host') fromPlayer('A', d.body);
+      else { const m = { reply: d.body }; if (conn && conn.open) conn.send(m); else outbox.push(m); }
+    }
+  }
+});
+/* ---------- home ---------- */
+$('#hostBtn').onclick = host;
+$('#joinBtn').onclick = () => { show('join'); $('#code').focus(); };
+$('#backBtn').onclick = () => { show('home'); $('#joinMsg').textContent = ''; };
+$('#goJoin').onclick = () => {
+  const code = $('#code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 5) { $('#joinMsg').textContent = 'The code has 5 letters and numbers.'; return; }
+  join(code, $('#pid').value.trim());
+};
+$('#code').addEventListener('keydown', e => { if (e.key === 'Enter') $('#pid').focus(); });
+$('#pid').addEventListener('keydown', e => { if (e.key === 'Enter') $('#goJoin').click(); });
+$('#menuBtn').onclick = () => $('#menu').classList.remove('hidden');
+$('#closeMenu').onclick = () => $('#menu').classList.add('hidden');
+$('#endBtn').onclick = () => { if (confirm('End the session now? The data so far will be saved.')) { $('#menu').classList.add('hidden'); toFrame(engine, { labCmd: 'end' }); } };
+if (typeof Peer !== 'function') $('#homeMsg').textContent = "The connection library didn't load (vendor/peerjs.min.js).";
+if (QS.get('join')) { show('join'); $('#code').value = QS.get('join').toUpperCase(); $('#pid').focus(); }
+</script>
+</body>
+</html>

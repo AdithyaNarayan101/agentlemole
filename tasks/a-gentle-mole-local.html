@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07090c">
+<title>A Gentle Mole — two phones, no internet</title>
+<!--
+  A Gentle Mole on two phones with NO server and NO internet for the game: the phones connect directly over the
+  same Wi-Fi or one phone's hotspot (WebRTC, no STUN or TURN servers). They swap connection details by QR code:
+    1. the host shows a QR code (its offer); the partner scans it with this page's camera view;
+    2. the partner shows a QR code (its answer); the host scans it. Connected.
+  Only the essential fields of each offer and answer are sent (passwords, encryption fingerprint, local addresses);
+  the receiving phone rebuilds the full description. Copy-and-paste text works instead of scanning.
+  After the connection this page works like a-gentle-mole-phones.html: the host phone runs the game in an invisible
+  frame (a-gentle-mole-phones-game.html in table mode) plus Player A's view; the partner's phone shows Player B's view.
+  If the connection drops, the phones repeat the QR handshake and the game carries on where it was.
+  The page saves itself for offline use (sw-local.js) after one visit with internet.
+  Libraries (MIT / Apache 2.0, in vendor/): qrcode-generator (QR codes), jsQR (reading QR codes from the camera).
+-->
+<style>
+:root{--red:#ff5a5a;--ink:#e9edf2;--muted:#9aa4b1;--line:#2a313b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#07090c;color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom));text-align:center;gap:6px}
+h1{font:900 2.2rem/1.05 Georgia,serif;letter-spacing:.06em;margin:0}
+h1 .hid{color:var(--red)}
+h2{font:800 1.25rem/1.25 system-ui,sans-serif;margin:4px 0}
+.sub{font:600 .8rem ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--muted);margin-bottom:12px}
+.step{font:700 .72rem ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--red)}
+.brief{max-width:420px;color:#c3cad3;margin:0 0 12px}
+.btn{display:block;width:100%;max-width:340px;margin:6px auto;padding:15px 18px;border-radius:14px;border:1px solid var(--line);background:#11151b;color:var(--ink);font:700 1.02rem system-ui,sans-serif;cursor:pointer}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;font:600 .9rem system-ui,sans-serif;padding:8px;cursor:pointer}
+label{display:block;max-width:340px;width:100%;margin:8px auto;text-align:left;font:700 .72rem ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--muted)}
+input,textarea{display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0d1015;color:var(--ink);font:600 1rem system-ui,sans-serif}
+textarea{font:500 .78rem ui-monospace,Menlo,monospace;height:110px;resize:vertical;word-break:break-all}
+.qr{background:#fff;border-radius:14px;padding:12px;width:min(86vw,360px);aspect-ratio:1}
+.qr svg{width:100%;height:100%;display:block}
+video{width:min(86vw,360px);aspect-ratio:1;object-fit:cover;border-radius:14px;background:#000;border:3px solid var(--red)}
+.msg{min-height:1.3em;color:#ff8a8a;font-size:.92rem;margin-top:4px;max-width:360px}
+.ok{color:#3ecf73}
+.foot{margin-top:14px;font:600 .66rem ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#59626e}
+.foot a{color:#8a94a1}
+.hidden{display:none!important}
+.fr{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f2f0eb}
+.fr.back{opacity:0;pointer-events:none;z-index:1}
+.fr.front{opacity:1;z-index:2}
+body.withbar .fr{height:calc(100% - 118px)}
+#over{position:fixed;inset:0;z-index:20;background:#07090cf2;overflow:auto}
+#menuBtn{position:fixed;left:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:8;background:#1c2230e6;color:#e7eaee;border:0;border-radius:999px;padding:6px 12px;font:700 .8rem system-ui,sans-serif}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:9;background:#11151b;border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+#bar b{width:100%;text-align:center;font-size:.9rem}
+#bar .btn{width:auto;flex:1 1 140px;margin:0;padding:12px}
+</style>
+</head>
+<body>
+<!-- every step of the handshake is drawn into #over; the game frames sit underneath -->
+<div id="over"><div class="wrap" id="view"></div></div>
+<button id="menuBtn" class="hidden">⋯ Host</button>
+<div id="bar" class="hidden"><b>Session data is ready.</b><button class="btn red" id="saveBtn">Save file</button><button class="btn hidden" id="shareBtn">Share…</button></div>
+
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/jsQR.min.js"></script>
+<script>
+'use strict';
+const QS = new URLSearchParams(location.search);
+const GAME = 'a-gentle-mole-phones-game.html';
+const PASS = ['fast'].filter(k => QS.get(k)).map(k => `&${k}=${encodeURIComponent(QS.get(k))}`).join('');
+const ORIGIN = location.origin;
+const $ = q => document.querySelector(q);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let ROLE = null, pc = null, dc = null, engine = null, hand = null, partnerPid = '', myPid = '', started = false, ended = false, allFile = null;
+const pending = {}, outbox = [];
+window.DA_LOCAL = { pending, get dc() { return dc; }, get role() { return ROLE; }, get pc() { return pc; } };   // for tests
+
+/* ================= connection details <-> short text for a QR code ================= */
+// From the description a browser makes, keep only what the other phone needs; rebuild a standard one on arrival.
+const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+function pack(kind, sdp) {
+  const L = sdp.split(/\r?\n/), get = k => (L.find(l => l.startsWith('a=' + k + ':')) || '').slice(k.length + 3).trim();
+  const [algo, fp] = get('fingerprint').split(' ');
+  const cands = L.filter(l => l.startsWith('a=candidate:')).map(l => l.split(' ')).filter(p => (p[2] || '').toLowerCase() === 'udp' && p[7] === 'host').map(p => `${p[4]}_${p[5]}`);
+  const fields = ['AGM2', kind, get('ice-ufrag'), get('ice-pwd'), algo, b64u(Uint8Array.from(fp.split(':'), h => parseInt(h, 16))), get('setup'), get('mid') || '0', get('sctp-port') || '5000', cands.join(',')];
+  return { text: fields.join('~'), cands: cands.length };
+}
+function unpack(text) {
+  const f = String(text).trim().split('~');
+  if (f[0] !== 'AGM2' || f.length < 10) throw new Error("That isn't a code from this game.");
+  const [, kind, ufrag, pwd, algo, fp, setup, mid, sctp, cl] = f;
+  const hex = Array.from(unb64u(fp), b => b.toString(16).padStart(2, '0').toUpperCase()).join(':');
+  const cands = (cl ? cl.split(',') : []).map((c, i) => { const j = c.lastIndexOf('_'); return `a=candidate:${i + 1} 1 udp ${2122260223 - i} ${c.slice(0, j)} ${c.slice(j + 1)} typ host generation 0`; });
+  const sdp = ['v=0', `o=- ${Date.now()} 2 IN IP4 127.0.0.1`, 's=-', 't=0 0', `a=group:BUNDLE ${mid}`, 'a=msid-semantic: WMS', 'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0',
+    ...cands, `a=ice-ufrag:${ufrag}`, `a=ice-pwd:${pwd}`, `a=fingerprint:${algo} ${hex}`, `a=setup:${setup}`, `a=mid:${mid}`, `a=sctp-port:${sctp}`, 'a=max-message-size:262144', ''].join('\r\n');
+  return { type: kind === 'o' ? 'offer' : 'answer', sdp };
+}
+
+/* ================= WebRTC: direct link, no outside servers ================= */
+const RTC = { iceServers: [] };
+function gathered(p) {
+  return new Promise(res => {
+    if (p.iceGatheringState === 'complete') return res();
+    const f = () => { if (p.iceGatheringState === 'complete') { p.removeEventListener('icegatheringstatechange', f); res(); } };
+    p.addEventListener('icegatheringstatechange', f); setTimeout(res, 4000);
+  });
+}
+// Phones only show their real local address to pages that have camera permission (otherwise a random name that
+// needs extra network support), so ask for the camera before making the offer. The connection works either way.
+async function warmCamera() { try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); s.getTracks().forEach(t => t.stop()); return true; } catch (e) { return false; } }
+function newPC() {
+  if (pc) { try { pc.close(); } catch (e) { } }
+  pc = new RTCPeerConnection(RTC);
+  const mine = pc;
+  pc.onconnectionstatechange = () => {
+    if (mine !== pc) return;
+    if (pc.connectionState === 'failed') lost();
+    else if (pc.connectionState === 'disconnected') setTimeout(() => { if (mine === pc && pc.connectionState === 'disconnected') lost(); }, 5000);
+  };
+  return pc;
+}
+function useChannel(ch) {
+  dc = ch; const mine = ch;
+  ch.onopen = () => { if (mine === dc) connected(); };
+  ch.onmessage = e => { if (mine === dc) recv(e.data); };
+  ch.onclose = () => { if (mine === dc) lost(); };
+}
+// messages, split into pieces when large (a single message over the link is limited in size)
+const LIM = 16000; let chunkSeq = 0; const inbox = {};
+function send(obj) {
+  if (!dc || dc.readyState !== 'open') return false;
+  const s = JSON.stringify(obj);
+  if (s.length <= LIM) dc.send(s);
+  else { const id = ++chunkSeq, n = Math.ceil(s.length / LIM); for (let i = 0; i < n; i++) dc.send(JSON.stringify({ chunk: { id, i, n, part: s.slice(i * LIM, (i + 1) * LIM) } })); }
+  return true;
+}
+function recv(raw) {
+  let o; try { o = JSON.parse(raw); } catch (e) { return; }
+  if (o.chunk) { const c = o.chunk; (inbox[c.id] = inbox[c.id] || [])[c.i] = c.part; if (inbox[c.id].filter(x => x != null).length === c.n) { const s = inbox[c.id].join(''); delete inbox[c.id]; onData(JSON.parse(s)); } return; }
+  onData(o);
+}
+
+/* ================= camera: read a QR code ================= */
+let stream = null, scanning = false;
+async function startScan(video, want, onCode, onFail) {
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); }
+  catch (e) { return onFail("Couldn't open the camera. Allow camera access, or use the text option below."); }
+  video.srcObject = stream; video.setAttribute('playsinline', ''); video.muted = true;
+  try { await video.play(); } catch (e) { }
+  scanning = true;
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  const tick = () => {
+    if (!scanning) return;
+    if (video.readyState >= 2 && video.videoWidth) {
+      const w = video.videoWidth, h = video.videoHeight, k = Math.min(1, 720 / Math.max(w, h));
+      cv.width = Math.round(w * k); cv.height = Math.round(h * k); cx.drawImage(video, 0, 0, cv.width, cv.height);
+      const r = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+      if (r && r.data && r.data.startsWith(want)) { stopScan(); return onCode(r.data); }
+    }
+    setTimeout(tick, 120);
+  };
+  tick();
+}
+function stopScan() { scanning = false; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
+function qrSVG(text) { const q = qrcode(0, 'L'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 3, scalable: true }); }
+
+/* ================= screens ================= */
+const view = html => { stopScan(); $('#over').classList.remove('hidden'); $('#view').innerHTML = html; };
+const TITLE = '<h1 aria-label="A Gentle Mole"><span class="hid">A GENT</span>LE MOLE</h1>';
+function home(msg = '') {
+  ROLE = null;
+  view(`${TITLE}<div class="sub">TWO PHONES · NO INTERNET NEEDED</div>
+    <p class="brief">Both phones on the <b>same Wi-Fi</b>, or one phone's <b>hotspot</b>. One of you hosts; the phones connect by scanning each other's QR codes.</p>
+    <button class="btn red" id="hostBtn">Host a game</button><button class="btn" id="joinBtn">Join a game</button>
+    <div class="msg">${esc(msg)}</div><div class="foot"><a href="a-gentle-mole-phones.html">Connect with a typed code instead (needs internet) →</a><br><a href="../index.html">← All games</a> · NOTHING IS UPLOADED</div>`);
+  $('#hostBtn').onclick = hostStart; $('#joinBtn').onclick = joinStart;
+}
+// the code as a QR code, with a text version for copy and paste
+function showCode(step, title, text, note, nextLabel, onNext) {
+  view(`<div class="step">${step}</div><h2>${title}</h2><div class="qr">${qrSVG(text)}</div><p class="brief" style="margin-top:10px">${note}</p>
+    ${nextLabel ? `<button class="btn red" id="nextBtn">${nextLabel}</button>` : ''}
+    <button class="link" id="txtBtn">Can't scan? Use text instead</button>
+    <div id="txtBox" class="hidden" style="width:100%"><label>THIS PHONE'S CODE <textarea id="myCode" readonly>${esc(text)}</textarea></label><button class="btn" id="copyBtn">Copy code</button></div>
+    <div class="msg" id="msg"></div>`);
+  if (nextLabel) $('#nextBtn').onclick = onNext;
+  $('#txtBtn').onclick = () => $('#txtBox').classList.toggle('hidden');
+  $('#copyBtn').onclick = async () => { try { await navigator.clipboard.writeText(text); $('#copyBtn').textContent = 'Copied ✓'; } catch (e) { $('#myCode').select(); } };
+}
+// the camera view, with a paste box instead
+function scanCode(step, title, want, onCode, back) {
+  view(`<div class="step">${step}</div><h2>${title}</h2><video id="cam" playsinline muted></video><div class="msg" id="msg"></div>
+    <button class="link" id="pasteBtn">Can't scan? Paste the code instead</button>
+    <div id="pasteBox" class="hidden" style="width:100%"><label>PASTE THE OTHER PHONE'S CODE <textarea id="pasted"></textarea></label><button class="btn red" id="useBtn">Use this code</button></div>
+    ${back ? '<button class="btn" id="backBtn">Back</button>' : ''}`);
+  const fail = m => { $('#msg').textContent = m; $('#pasteBox').classList.remove('hidden'); };
+  startScan($('#cam'), want, async t => { try { await onCode(t); } catch (e) { fail(e.message); } }, fail);
+  $('#pasteBtn').onclick = () => $('#pasteBox').classList.toggle('hidden');
+  $('#useBtn').onclick = async () => { const t = $('#pasted').value.trim(); if (!t.startsWith(want)) return fail(t.startsWith('AGM2') ? 'That code is from the wrong step: use the code shown on the other phone now.' : "That isn't a code from this game."); stopScan(); try { await onCode(t); } catch (e) { fail(e.message); } };
+  if (back) $('#backBtn').onclick = back;
+}
+const busy = t => view(`<div class="sub">${t}</div>`);
+const waitOpen = ms => new Promise((res, rej) => { const t0 = Date.now(); const f = () => { if (dc && dc.readyState === 'open') return res(); if (Date.now() - t0 > ms) return rej(new Error('timeout')); setTimeout(f, 150); }; f(); });
+const NO_NET = 'This phone has no network address. Connect both phones to the same Wi-Fi (or one phone\'s hotspot) and try again.';
+
+/* ---------- host ---------- */
+let reconnecting = false;
+async function hostStart() {
+  ROLE = 'host'; keepAwake(); busy('PREPARING…');
+  await warmCamera();
+  newPC(); useChannel(pc.createDataChannel('game', { ordered: true }));
+  await pc.setLocalDescription(await pc.createOffer()); await gathered(pc);
+  const { text, cands } = pack('o', pc.localDescription.sdp);
+  if (!cands) return reconnecting ? lostScreen(NO_NET) : home(NO_NET);
+  showCode('STEP 1 OF 2', reconnecting ? 'Reconnect: your partner scans this' : 'Your partner scans this code', text,
+    'Your partner taps <b>Join a game</b> and points their camera at this code. Then tap Next.', 'Next: scan your partner\'s code', () => hostScan());
+}
+function hostScan() {
+  scanCode('STEP 2 OF 2', "Scan the code on your partner's phone", 'AGM2~a~', async t => {
+    busy('CONNECTING…');
+    await pc.setRemoteDescription(unpack(t));
+    try { await waitOpen(15000); } catch (e) { throw new Error("Couldn't connect. Are both phones on the same Wi-Fi or hotspot? Tap Back and try again."); }
+  }, () => hostStart());
+}
+/* ---------- partner ---------- */
+function joinStart() {
+  ROLE = 'join'; keepAwake();
+  if (reconnecting) return joinScan();
+  view(`${TITLE}<div class="sub">JOIN A GAME</div><label>YOUR ID (OPTIONAL) <input id="pid" autocomplete="off" placeholder="e.g. P002" value="${esc(myPid)}"></label>
+    <button class="btn red" id="goBtn">Scan the host's code</button><button class="btn" id="backBtn">Back</button>`);
+  $('#goBtn').onclick = () => { myPid = $('#pid').value.trim(); joinScan(); };
+  $('#backBtn').onclick = () => home();
+}
+function joinScan() {
+  scanCode('STEP 1 OF 2', reconnecting ? "Reconnect: scan the host's new code" : "Scan the code on the host's phone", 'AGM2~o~', async t => {
+    busy('PREPARING…');
+    newPC(); pc.ondatachannel = e => useChannel(e.channel);
+    await pc.setRemoteDescription(unpack(t));
+    await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
+    const { text, cands } = pack('a', pc.localDescription.sdp);
+    if (!cands) throw new Error(NO_NET);
+    showCode('STEP 2 OF 2', 'The host scans this code', text, 'Show this to the host. The game starts on its own once they have scanned it.', '', null);
+    waitOpen(60000).catch(() => { if (!(dc && dc.readyState === 'open')) $('#msg').textContent = 'Still not connected. Check both phones are on the same Wi-Fi or hotspot, then start again.'; });
+  }, reconnecting ? null : () => joinStart());
+}
+
+/* ================= after connecting: same relay as the online two-phone version ================= */
+function frame(src, isFront) { const f = document.createElement('iframe'); f.className = 'fr ' + (isFront ? 'front' : 'back'); f.src = src; f.title = 'A Gentle Mole'; document.body.appendChild(f); return f; }
+function front(f) { [engine, hand].forEach(x => { if (x) x.className = 'fr ' + (x === f ? 'front' : 'back'); }); }
+const toFrame = (f, msg) => { if (f && f.contentWindow) f.contentWindow.postMessage(msg, ORIGIN); };
+function connected() {
+  reconnecting = false; $('#over').classList.add('hidden'); stopScan();
+  if (ROLE === 'host') {
+    if (!engine) { engine = frame(`${GAME}?p2p=1${PASS}`, true); hand = frame(`${GAME}?p2p=1&seat=A${PASS}`, false); }
+    send({ labMsg: { type: 'hello', seat: 'B' } });
+    if (pending.B) send({ labMsg: Object.assign({}, pending.B, { resent: 1 }) });
+    if (allFile) send({ file: allFile });
+    presence();
+  } else {
+    send({ hi: { pid: myPid } });
+    while (outbox.length) send(outbox.shift());
+    if (!hand) { hand = frame(`${GAME}?p2p=1&seat=B${PASS}`, true); started = true; }
+  }
+}
+function lost() {
+  if (reconnecting) return;
+  dc = null;
+  if (ROLE === 'host') presence();
+  if (!started && !engine) return home('The connection was lost before the game started. Try again.');
+  if (ended) return;
+  reconnecting = true; lostScreen('');
+}
+function lostScreen(msg) {
+  view(`<div class="step">CONNECTION LOST</div><h2>Reconnect the phones</h2>
+    <p class="brief">The game is paused where it was. ${ROLE === 'host' ? 'Tap below to show a new code for your partner to scan.' : "Ask the host to tap Reconnect, then scan the host's new code."}</p>
+    <button class="btn red" id="reBtn">${ROLE === 'host' ? 'Reconnect: show a new code' : "Scan the host's new code"}</button><div class="msg">${esc(msg)}</div>`);
+  $('#reBtn').onclick = () => ROLE === 'host' ? hostStart() : joinScan();
+}
+function keepPending(to, msg) {
+  if (msg.type === 'ask') pending[to] = msg;
+  else if (['idle', 'show', 'end', 'wait'].includes(msg.type) || (msg.type === 'cancel' && pending[to] && pending[to].id === msg.id)) delete pending[to];
+}
+function sendTo(to, msg) { keepPending(to, msg); if (to === 'A') toFrame(hand, { labMsg: msg }); else if (to === 'B') send({ labMsg: msg }); }
+function fromPlayer(seat, body) {
+  const msg = (body && body.msg) || {};
+  if (msg.type === 'answer' && pending[seat] && pending[seat].id === msg.id) delete pending[seat];
+  toFrame(engine, { labMsg: Object.assign({}, msg, { seat }) });
+}
+function presence() { toFrame(engine, { labMsg: { type: 'presence', on: { T: true, A: true, B: !!(dc && dc.readyState === 'open') }, pidB: partnerPid } }); }
+function onData(d) {
+  if (!d) return;
+  if (ROLE === 'host') { if (d.reply) fromPlayer('B', d.reply); else if (d.hi) { partnerPid = String(d.hi.pid || '').slice(0, 40); presence(); } }
+  else { if (d.labMsg) toFrame(hand, { labMsg: d.labMsg }); else if (d.file) saveFile(d.file.name, d.file.text); }
+}
+window.addEventListener('message', e => {
+  if (e.origin !== ORIGIN || !e.data) return;
+  const d = e.data, src = e.source;
+  if (engine && src === engine.contentWindow) {
+    if (d.labReady) presence();
+    else if (d.labStarted) { started = true; front(hand); $('#menuBtn').classList.remove('hidden'); }
+    else if (d.labPost === '/send') sendTo(d.body.to, d.body.msg);
+    else if (d.labPost === '/save') saveFile(d.body.name, d.body.text);
+  } else if (hand && src === hand.contentWindow) {
+    if (d.labReady) {
+      if (ROLE === 'host') { toFrame(hand, { labMsg: { type: 'hello', seat: 'A' } }); if (pending.A) toFrame(hand, { labMsg: pending.A }); }
+      else toFrame(hand, { labMsg: { type: 'hello', seat: 'B' } });
+    } else if (d.labPost === '/reply') {
+      if (ROLE === 'host') fromPlayer('A', d.body);
+      else { const m = { reply: d.body }; if (!send(m)) outbox.push(m); }
+    }
+  }
+});
+
+/* ================= data file, screen, menu ================= */
+function saveFile(name, text) {
+  if (!/_ALL\.csv$/.test(name)) return;
+  allFile = { name, text }; ended = true; $('#bar').classList.remove('hidden'); document.body.classList.add('withbar'); $('#menuBtn').classList.add('hidden');
+  const f = new File([text], name, { type: 'text/csv' });
+  $('#shareBtn').classList.toggle('hidden', !(navigator.canShare && navigator.canShare({ files: [f] })));
+  if (ROLE === 'host') send({ file: allFile });
+}
+$('#saveBtn').onclick = () => { if (!allFile) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([allFile.text], { type: 'text/csv' })); a.download = allFile.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); };
+$('#shareBtn').onclick = async () => { try { await navigator.share({ files: [new File([allFile.text], allFile.name, { type: 'text/csv' })], title: allFile.name }); } catch (e) { } };
+$('#menuBtn').onclick = () => { if (confirm('End the session now? The data so far will be saved.')) toFrame(engine, { labCmd: 'end' }); };
+let wake = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && !document.hidden) wake = await navigator.wakeLock.request('screen'); } catch (e) { } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ROLE) keepAwake(); });
+window.addEventListener('beforeunload', e => { if (started && !ended) { e.preventDefault(); e.returnValue = ''; } });
+// works offline after one visit (where the browser supports it)
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw-local.js').catch(() => { });
+if (typeof jsQR !== 'function' || typeof qrcode !== 'function') home("A library didn't load (vendor/jsQR.min.js or vendor/qrcode.js).");
+else if (!window.RTCPeerConnection) home("This browser can't make direct connections. Use Chrome or Safari.");
+else home();
+</script>
+</body>
+</html>

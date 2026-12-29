@@ -6,6 +6,7 @@ SET = json.loads(sys.argv[3]) if len(sys.argv) > 3 else {}
 PAUSE_AT = SET.pop('_pause_at', None); HIDE_AT = SET.pop('_hide_at', None); SHOTS = SET.pop('_shots', True); STANDARD = SET.pop('_standard', False)
 os.makedirs(OUT, exist_ok=True)
 URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../tasks/a-gentle-mole.html')) + '?fast=1' + ('' if STANDARD else '&mode=custom')
+P_IDLE = float(os.environ.get('P_IDLE', '0'))   # chance of letting a timed decision run out (needs the timeLimit setting)
 random.seed(int(os.environ.get('SEED', '11'))); W_FAIR = float(os.environ.get('W_BOT', '0.6')); W_OWN = 1 - W_FAIR
 clamp = lambda v: max(0, min(100, int(round(v))))
 with sync_playwright() as p:
@@ -34,7 +35,7 @@ with sync_playwright() as p:
           return { ended: s.ended, paused: s.paused, inRound: s.inRound, t: s.G ? s.G.t : null, game: s.G ? s.G.idx : null, practice: s.G ? s.G.isPractice : null, role: s.G ? s.G.role : null,
             prompt: DA.debug.prompt || null, html: p ? p.innerText.slice(0, 160) : '', slider: p ? p.querySelectorAll('input[type=range]:not([disabled])').length : 0,
             dots: p ? p.querySelectorAll('.dot:not([disabled])').length : 0,
-            buttons: p ? [...p.querySelectorAll('.btnrow button:not([disabled])')].map(b => b.innerText) : [] } }""")
+            buttons: p ? [...p.querySelectorAll('.btnrow button:not([disabled])')].map(b => b.innerText) : [], timed: p ? !!p.querySelector('.tbar.run') : false } }""")
         if st['ended']: break
         if st['paused']: time.sleep(0.05); continue
         nm = (str(st['role']) + '_' + (st['html'] or '').split('\n')[0][:26]).replace(' ', '_').replace('/', '_').replace("'", '').replace('?', '')
@@ -65,6 +66,10 @@ with sync_playwright() as p:
                 page.evaluate("() => { DA.debug.prompt = null; }")
                 if not touch and random.random() < .5: page.keyboard.press('Enter')
                 else: press(page.locator('#panel .btnrow button').first)
+            elif st['buttons'] and st['timed'] and random.random() < P_IDLE:
+                before = st['html']; tw = time.time()      # let the clock run out: wait for the screen to change
+                while time.time() - tw < 70 and page.evaluate("() => (document.querySelector('#panel') || {}).innerText || ''")[:160] == before: time.sleep(0.1)
+                page.evaluate("() => { DA.debug.prompt = null; }")
             elif st['buttons']:
                 t = pr.get('type'); labs = st['buttons']
                 if t == 'chip' and any('Sabotage' in l for l in labs):

@@ -6,6 +6,7 @@ pause/restart; layout overflow."""
 import sys, os, json, random, time, collections
 from playwright.sync_api import sync_playwright
 OUT, DEV = sys.argv[1], sys.argv[2]; DO_PAUSE = '--pause' in sys.argv; BOTH = '--both-moles' in sys.argv; CHOOSE = '--loyal-choose' in sys.argv; NOACC = '--no-accidents' in sys.argv
+ARG = lambda name: next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--' + name + '=')), None); TLIM = ARG('time-limit'); NG = ARG('games')   # e.g. --time-limit=3 --games=3
 os.makedirs(OUT, exist_ok=True); random.seed(int(os.environ.get('SEED', 11)))   # env SEED, PIDA, PIDB, P_SAB, P_AUDIT, P_BAIT, P_REVEAL: vary example pairs
 URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../tasks/a-gentle-mole-duo.html')) + '?fast=1'
 errors, shots, downloads, leaks = [], set(), [], []
@@ -16,13 +17,15 @@ with sync_playwright() as pw:
     br = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     ctx = br.new_context(**(dict(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True) if DEV == 'phone' else dict(viewport={'width': 1280, 'height': 860})), accept_downloads=True)
     pg = ctx.new_page(); touch = DEV == 'phone'
-    pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('console', lambda m: m.type == 'error' and errors.append(m.text))
+    pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('console', lambda m: m.type == 'error' and '/img/card-' not in ((m.location or {}).get('url') or '') and errors.append(m.text))   # missing optional card art is fine
     pg.on('download', lambda d: (downloads.append(d.suggested_filename), d.save_as(os.path.join(OUT, d.suggested_filename))))
     tap = (lambda l: l.tap()) if touch else (lambda l: l.click())
     pg.goto(URL); shot(pg, 'landing')
     pg.fill('#l_pidA', os.environ.get('PIDA', 'P01')); pg.fill('#l_pidB', os.environ.get('PIDB', 'P02'))
-    if BOTH or CHOOSE or NOACC:
+    if BOTH or CHOOSE or NOACC or TLIM or NG:
         tap(pg.locator('#customBtn'))
+        if TLIM: pg.fill('#s_timeLimit', TLIM)
+        if NG: pg.fill('#s_nGames', NG)
         if BOTH: pg.locator('#s_bothMoles').set_checked(True); pg.fill('#s_nGames', '8')
         if CHOOSE: pg.locator('#s_loyalChoose').set_checked(True)
         if NOACC: pg.locator('#s_accidentsOn').set_checked(False)
@@ -55,6 +58,11 @@ with sync_playwright() as pw:
             shot(pg, 'q_' + title); n = random.randint(1, 10)
             if not touch and random.random() < .4: pg.keyboard.press(str(n % 10)); pg.keyboard.press('Enter')
             else: tap(p.locator(f'.dot[data-n="{n}"]')); tap(p.locator('button.primary'))
+            idle = 0; continue
+        btns = p.locator('.btnrow button')
+        if btns.count() and p.locator('.tbar.run').count() and random.random() < float(os.environ.get('P_IDLE', '0')):
+            before = pg.inner_text('#panel')[:160]; tw = time.time()      # let the clock run out
+            while time.time() - tw < 70 and pg.inner_text('#panel')[:160] == before: time.sleep(.1)
             idle = 0; continue
         btns = p.locator('.btnrow button')
         if btns.count() and any(b.is_enabled() for b in btns.all()):

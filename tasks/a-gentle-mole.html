@@ -6,9 +6,9 @@
 <title>A Gentle Mole</title>
 <style>
 
-:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2230;--muted:#6b7280;--line:#e2e5ea;--accent:#2f6fed;--pass:#1f9d55;--fail:#d64545;--gold:#c08a00;--sel:#2f6fed22}
+:root{--bg:#f2f0eb;--card:#fbf8f1;--ink:#1c2230;--muted:#6b7280;--line:#e4dfd3;--accent:#263238;--pass:#1f9d55;--fail:#d64545;--gold:#c08a00;--sel:#26323822;--agent:#1e3a8a;--mole:#b91c1c;--felt:#f2f0eb;--felt2:#f2f0eb;--onfelt:#1c2230}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--felt);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 body{min-height:100vh;min-height:100dvh}
 button{font:inherit}
 #app{max-width:900px;margin:0 auto;padding:8px 12px calc(16px + env(safe-area-inset-bottom))}
@@ -80,7 +80,7 @@ label.tg input{width:22px;height:22px;flex:none}
 .fb{margin-top:8px;padding:8px 10px;border-radius:10px;background:#eef4ff;font-size:.9rem}
 .fb.good{background:#e8f6ee}.fb.bad{background:#fdeeee}
 .rolecard{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:.85rem}
-.role-agent{background:#e7efff;color:#1d4ed8}.role-mole{background:#fde8e8;color:#b91c1c}
+.role-agent{background:var(--agent);color:#fff}.role-mole{background:var(--mole);color:#fff}
 .rk{display:flex;align-items:center;gap:10px;margin:6px 0;padding:4px 6px;border-radius:10px;border:2px solid transparent}
 .rk.active{border-color:#2f6fed55;background:#2f6fed0a}
 .rk .who{display:flex;align-items:center;gap:6px;min-width:64px;font-weight:700}
@@ -164,6 +164,83 @@ body.hq #app{max-width:760px}
 .mychip.p{background:var(--pass)}.mychip.f{background:var(--fail)}
 @media (max-width:560px){.agent .av{width:48px;height:48px;font-size:1.1rem}.result{width:52px;height:52px;font-size:1.6rem}.duo{gap:12px}}
 @media (max-height:500px){.agent .av{width:40px;height:40px}.result{width:44px;height:44px;font-size:1.3rem}}
+.tbar{height:6px;border-radius:3px;background:var(--line);margin:12px 0 0;overflow:hidden}.tbar i{display:block;height:100%;background:var(--fail);transform-origin:left center}.tbar.run i{animation:tshrink linear forwards}@keyframes tshrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}.tnote{margin:6px 0 0}
+
+/* ---- card table ---- */
+#top{background:transparent;color:var(--onfelt)}
+body:not(.hq) #top{background:linear-gradient(var(--felt) 80%,#143d2f00)}
+#prog{background:#0000001a}#progFill{background:#d8b24a}
+.card{box-shadow:0 2px 0 #0000001f,0 8px 24px #0000002e;border-color:#00000010}
+#boardCard{background:transparent;border:none;box-shadow:none;color:var(--onfelt)}
+#histCard{background:#e9e6df;border:1px dashed #0000001f;box-shadow:none;color:var(--onfelt)}
+.ftrack{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}
+.ftrack i{font-style:normal;color:#00000022;font-size:1.05rem;line-height:1}.ftrack i.on{color:var(--fail)}
+#score{color:var(--onfelt)}
+/* playing cards */
+.pcard{--w:120px;width:var(--w);aspect-ratio:5/7;perspective:900px;flex:none;position:relative}
+.pcard .in{position:absolute;inset:0;transition:transform .7s cubic-bezier(.3,.7,.25,1.15);transform-style:preserve-3d}
+.pcard.up .in{transform:rotateY(180deg)}
+.pcard.noanim .in{transition:none}
+.pcard .bk,.pcard .fc{position:absolute;inset:0;border-radius:9%/6.5%;-webkit-backface-visibility:hidden;backface-visibility:hidden;box-shadow:0 1px 0 #0002,0 4px 12px #0002;overflow:hidden}
+.pcard .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pcard .fc{transform:rotateY(180deg)}
+.pcard .fc svg{width:100%;height:100%;display:block}
+.pcard .bk{background:
+  radial-gradient(circle at 50% 50%,#d8b24a 0 13%,transparent 13.5%),
+  repeating-linear-gradient(45deg,#ffffff10 0 4px,transparent 4px 10px),
+  repeating-linear-gradient(-45deg,#ffffff10 0 4px,transparent 4px 10px),#22262d;
+  border:calc(var(--w)*.045) solid #f4efe2;display:flex;align-items:center;justify-content:center}
+.pcard .bk::before{content:'';position:absolute;inset:calc(var(--w)*.04);border:1.5px solid #d8b24a88;border-radius:7%/5%}
+.pcard .bk span{font:900 calc(var(--w)*.17)/1 Georgia,serif;color:#22262d;position:relative}
+.pcard.sm{--w:74px}.pcard.xs{--w:46px}
+@media (min-width:760px){.pcard{--w:140px}.pcard.sm{--w:88px}.opcard{width:70px}}
+@media (max-width:560px){.pcard{--w:104px}.pcard.sm{--w:60px}}
+@media (max-height:500px){.pcard.sm{--w:48px}}
+/* role draw */
+.draw{text-align:center}
+.draw h2{margin-bottom:.1em}
+.btnrow.cards{justify-content:center;gap:22px;margin:16px 0 6px}
+.btnrow.cards .btn{flex:none;padding:0;border:none;background:none;min-height:0;border-radius:12px;transition:transform .15s}
+.btnrow.cards .btn:hover{transform:translateY(-4px) rotate(-1deg)}
+.btnrow.cards .btn:nth-child(2):hover{transform:translateY(-4px) rotate(1deg)}
+.btnrow.cards .btn kbd{display:block;margin:8px auto 0;width:max-content}
+.cardpair{display:flex;justify-content:center;gap:22px;margin:16px 0 6px}
+.cardpair .pcard.gone{opacity:.25;transform:scale(.92);transition:opacity .4s,transform .4s}
+.rolename{font:900 1.35rem/1.2 Georgia,serif;letter-spacing:.04em;margin:.3em 0 .2em}
+.rolename.agent{color:var(--agent)}.rolename.mole{color:var(--mole)}
+/* board */
+.tbl{display:flex;justify-content:space-around;align-items:center;gap:10px}
+.seat{display:flex;flex-direction:column;align-items:center;gap:6px}
+.seat .nm{font-weight:700;font-size:.9rem;color:var(--onfelt)}
+.tbl .op{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:96px}
+.tbl .stake .star{color:#c08a00}.tbl .stake .off{color:#d6d2c8}
+.opcard{width:60px;aspect-ratio:5/7;border-radius:8px;display:flex;align-items:center;justify-content:center;font:900 2rem/1 system-ui,sans-serif;
+  background:repeating-linear-gradient(45deg,#ffffff10 0 4px,transparent 4px 10px),#22262d;border:3px solid #f4efe2;color:#d8b24a;box-shadow:0 1px 0 #0002,0 4px 12px #0002}
+.opcard.ok,.opcard.bad{background:#fbf8f1;animation:pop .25s ease-out}
+.opcard.ok{color:var(--pass)}.opcard.bad{color:var(--fail)}
+@keyframes pop{from{transform:scale(.86)}to{transform:scale(1)}}
+
+/* chips */
+.btn.chip{border-radius:999px;outline:3px dashed #ffffffb0;outline-offset:-8px;min-height:64px;font-size:1.05rem;box-shadow:0 3px 0 #0003}
+.mychip{outline:2px dashed #ffffffb0;outline-offset:-6px;box-shadow:0 2px 0 #0003}
+/* log strip */
+.lstrip{display:flex;gap:6px;flex-wrap:wrap}
+.lg{width:46px;border-radius:7px;background:#fbf8f1;color:var(--ink);text-align:center;padding:3px 2px 4px;font-size:.7rem;line-height:1.15;box-shadow:0 1px 0 #0003}
+.lg .n{color:var(--muted);font-weight:700}.lg .st{color:#c08a00;letter-spacing:-1px}
+.lg .res{font:900 1.15rem/1.1 system-ui,sans-serif}.lg.f .res{color:var(--fail)}.lg.p .res{color:var(--pass)}
+.lg .you{color:var(--muted)}
+.lg.noted{box-shadow:0 0 0 2px #d8b24a}
+.lkey{font-size:.72rem;color:var(--muted);margin-top:6px}
+/* end of game */
+.endcards{display:flex;justify-content:center;gap:28px;margin:6px 0 10px}
+.endcards .seat .nm{color:var(--ink)}
+.banner{display:inline-block;font:900 1.1rem/1 Georgia,serif;letter-spacing:.12em;padding:6px 14px;border-radius:6px;color:#fff}
+.banner.win{background:var(--pass)}.banner.lose{background:#6b7280}
+/* landing: two cards instead of shades */
+.hqcards{display:flex;justify-content:center;margin:22px 0 4px;height:150px}
+.hqcards .pcard{--w:96px}
+.hqcards .pcard:first-child{transform:rotate(-9deg) translateX(10px)}.hqcards .pcard:last-child{transform:rotate(9deg) translateX(-10px) translateY(4px)}
+@media (max-height:500px){.hqcards{height:96px;margin:6px 0 0}.hqcards .pcard{--w:62px}}
 </style>
 </head>
 <body>
@@ -207,8 +284,8 @@ if (isTouch) document.documentElement.classList.add('touch');
 const DEFAULTS = {
   pid: '', nGames: 6, rounds: 9, predictEvery: 3, stakesOn: true, accident: 0.10, s1: 0.3, s2: 0.6, s3: 0.9,
   threshold: 0.5, margins: '-0.15, 0, 0.15', prior: 0.5, depth: 'strategic', roleMode: 'alternate',
-  probeSusp: false, probeTheirs: false, probeHeat: false, probePredict: false, answerScale: 'ten', practice: true, feedback: false,
-  target: 5, bothMoles: true, loyalChoose: true, accidentsOn: true, baitRate: 0.1, seed: ''
+  probeSusp: false, probeShowdown: true, probeTheirs: false, probeHeat: false, probePredict: false, answerScale: 'ten', practice: true, feedback: false,
+  target: 5, bothMoles: true, loyalChoose: true, accidentsOn: true, baitRate: 0.1, timeLimit: 0, seed: ''
 };
 const PRESET_STANDARD = {};      // the Standard mission = the defaults above
 let S = { ...DEFAULTS }, PRESET = 'custom';
@@ -366,7 +443,7 @@ const COLS = ['participant', 'session_id', 'task_version', 'preset', 'row', 'tim
   'response', 'response_scale', 'truth', 'fair', 'own_view', 'ideal', 'correct', 'opt_value', 'opt_best', 'opt_grade', 'your_chip', 'partner_chip', 'outcome', 'partner_susp_actual', 'partner_heat_actual',
   'ideal_susp', 'failed_stars', 'result', 'rt_ms', 'input', 'onset_intended', 'onset_actual', 'response_t', 'probe_id', 'detail',
   'n_games', 'rounds', 'predict_every', 'stakes_on', 'accident_rate', 's1', 's2', 's3', 'threshold', 'margins', 'partner_nerve', 'prior', 'depth', 'role_mode',
-  'probe_susp', 'probe_theirs', 'probe_heat', 'probe_predict', 'answer_scale', 'practice_on', 'feedback_on', 'target', 'both_moles', 'loyal_choose', 'accidents_on', 'bait_rate', 'chip_choice', 'seed', 'user_agent', 'viewport'];
+  'probe_susp', 'probe_showdown', 'probe_theirs', 'probe_heat', 'probe_predict', 'answer_scale', 'practice_on', 'feedback_on', 'target', 'both_moles', 'loyal_choose', 'accidents_on', 'bait_rate', 'time_limit_s', 'timed_out', 'chip_choice', 'seed', 'user_agent', 'viewport'];
 const r3 = v => (v == null || v === '' || Number.isNaN(v)) ? '' : (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 function logRow(o) {
   const g = G || {};
@@ -374,8 +451,8 @@ function logRow(o) {
     participant: S.pid, session_id: SESSION.id, task_version: VERSION, preset: PRESET, row: SESSION.rows.length + 1, timestamp: new Date().toISOString(),
     is_practice: g.isPractice ? 1 : 0, game: g.idx ?? '', role: g.role ?? '', partner_type: g.role ? (g.partnerMole ? 'mole' : 'loyal') : '', round: g.t ?? '', attempt: roundAttempt, aborted: 0, failed_stars: g.fs ?? '', result: g.result ?? '',
     n_games: S.nGames, rounds: S.rounds, predict_every: S.predictEvery, stakes_on: S.stakesOn ? 1 : 0, accident_rate: S.accident, s1: S.s1, s2: S.s2, s3: S.s3, threshold: S.threshold, margins: String(S.margins), partner_nerve: g.partnerMole && S.depth !== 'naive' ? g.nerve : '', prior: S.prior,
-    depth: S.depth, role_mode: S.roleMode, probe_susp: +S.probeSusp, probe_theirs: +S.probeTheirs, probe_heat: +S.probeHeat, probe_predict: +S.probePredict, answer_scale: S.answerScale, practice_on: +S.practice, feedback_on: +S.feedback,
-    target: S.target, both_moles: S.bothMoles ? 1 : 0, loyal_choose: S.loyalChoose ? 1 : 0, accidents_on: S.accidentsOn ? 1 : 0, bait_rate: S.loyalChoose ? S.baitRate : '', seed: S.seed, user_agent: navigator.userAgent, viewport: innerWidth + 'x' + innerHeight, _inRound: inRound
+    depth: S.depth, role_mode: S.roleMode, probe_susp: +S.probeSusp, probe_showdown: +S.probeShowdown, probe_theirs: +S.probeTheirs, probe_heat: +S.probeHeat, probe_predict: +S.probePredict, answer_scale: S.answerScale, practice_on: +S.practice, feedback_on: +S.feedback,
+    target: S.target, both_moles: S.bothMoles ? 1 : 0, loyal_choose: S.loyalChoose ? 1 : 0, accidents_on: S.accidentsOn ? 1 : 0, bait_rate: S.loyalChoose ? S.baitRate : '', time_limit_s: S.timeLimit || 0, seed: S.seed, user_agent: navigator.userAgent, viewport: innerWidth + 'x' + innerHeight, _inRound: inRound
   };
   for (const k in o) row[k] = typeof o[k] === 'number' ? r3(o[k]) : o[k];
   SESSION.rows.push(row); return row;
@@ -407,16 +484,31 @@ const scr = $('#screen');
 function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 const panel = () => $('#panel');
 const pct = v => Math.round(v * 100) + '%';
-async function askButtons(html, buttons) {
-  const p = panel(); p.innerHTML = html; const row = el('<div class="btnrow"></div>');
+async function askButtons(html, buttons, opt = {}) {
+  // opt.limit (ms) > 0: a decision time limit. A red bar runs down; if time runs out the answer is opt.timeoutValue,
+  // rt = the limit, input = 'timeout' and timedOut = true.
+  const p = panel(); p.innerHTML = html; const row = el(`<div class="btnrow${buttons.some(b => b.cls === 'pick') ? ' cards' : ''}"></div>`);
   buttons.forEach(b => row.appendChild(el(`<button class="btn ${b.cls || ''}">${b.label}${b.key ? `<kbd>${b.keyLabel || b.key}</kbd>` : ''}</button>`)));
   p.appendChild(row);
-  let on = null, resolve; const result = new Promise(r => resolve = r);
-  const finish = (v, ev) => { if (!on) return; keyHandler = null; resolve({ value: v, rt: ev.timeStamp - on.actual, input: inputOf(ev), onset: on, t: ev.timeStamp }); };
+  const lim = opt.limit > 0 ? opt.limit : 0; let bar = null;
+  if (lim) { bar = el('<div class="tbar" aria-hidden="true"><i></i></div>'); p.appendChild(bar); if (opt.note) p.appendChild(el(`<p class="small muted tnote">${opt.note}</p>`)); }
+  let on = null, resolve, done = false, timer = null; const result = new Promise(r => resolve = r);
+  const finish = (v, ev, timedOut = false) => {
+    if (!on || done) return; done = true; clearTimeout(timer); if (keyHandler === myKeys) keyHandler = null;
+    if (timedOut) { const now = performance.now(); resolve({ value: v, rt: lim, input: 'timeout', onset: on, t: now, timedOut: true }); }
+    else resolve({ value: v, rt: ev.timeStamp - on.actual, input: inputOf(ev), onset: on, t: ev.timeStamp, timedOut: false });
+  };
   row.querySelectorAll('button').forEach((bt, i) => bt.addEventListener('click', ev => finish(buttons[i].value, ev)));
-  keyHandler = ev => { const b = buttons.find(b => b.key && (ev.key.toLowerCase() === b.key.toLowerCase() || (b.key === 'Space' && ev.key === ' '))); if (b) { ev.preventDefault(); finish(b.value, ev); } };
-  on = await shown(); return guard(result);
+  const myKeys = ev => { const b = buttons.find(b => b.key && (ev.key.toLowerCase() === b.key.toLowerCase() || (b.key === 'Space' && ev.key === ' '))); if (b) { ev.preventDefault(); finish(b.value, ev); } };
+  keyHandler = myKeys;
+  on = await shown();
+  if (lim) { bar.firstChild.style.animationDuration = lim + 'ms'; bar.classList.add('run'); timer = setTimeout(() => finish(opt.timeoutValue ?? buttons[0].value, null, true), lim); }
+  return guard(result);
 }
+// decision time limit (setting "timeLimit", seconds; 0 = off): options for askButtons, and a short notice after a timeout
+const TL = (timeoutValue, what) => S.timeLimit > 0 ? { limit: S.timeLimit * 1000, timeoutValue, note: `⏱ ${S.timeLimit} s to decide. If time runs out, you ${what}.` } : {};
+async function timeoutNotice(k) { panel().innerHTML = `<h2>⏱ Time's up</h2><p class="prompt">${TIMEOUT_MSG[k]}</p>`; await sleep(dur(1200)); }
+const TIMEOUT_MSG = { support: 'Time ran out, so your chip <b>supported</b>.', play: 'Time ran out, so your chip was played.', noaudit: "Time ran out, so you <b>didn't audit</b>.", hide: 'Time ran out, so you <b>hid</b>.' };
 const cont = (html, label = 'Continue') => askButtons(html, [{ label, key: 'Space', keyLabel: 'Space', value: 1, cls: 'primary' }]);
 async function askSlider(html, label, left = '0%', right = '100%') {
   const p = panel(); p.innerHTML = html; let touched = false, inp = 'unknown';
@@ -455,23 +547,68 @@ async function showFeedback(html, good = null) {
 }
 const showFb = () => G && (G.isPractice || S.feedback);
 
+
+/* ---------------- Card art ---------------- */
+// Plain card faces: the role's colour, its letter and its name. To use your own art, put image files at the paths in CARD_ART
+// (any size with a 5:7 shape, e.g. 500×700 px; PNG, JPG, SVG or WebP). A missing file is skipped and the plain card shows instead.
+const CARD_ART = { loyal: 'img/card-agent.png', mole: 'img/card-mole.png', back: 'img/card-back.png' };
+const artImg = k => `<img class="art" src="${CARD_ART[k]}" alt="" onerror="this.remove()">`;
+function faceSVG(role) {
+  const mole = role === 'mole', bg = mole ? '#b91c1c' : '#1e3a8a', name = mole ? 'MOLE' : 'AGENT', idx = mole ? 'M' : 'A';
+  return `<svg viewBox="0 0 100 140" aria-hidden="true"><rect x="0" y="0" width="100" height="140" fill="${bg}"/><rect x="6" y="6" width="88" height="128" rx="6" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.2"/>
+    <text x="12" y="22" font-size="14" font-weight="900" fill="#fff" font-family="Georgia,serif">${idx}</text>
+    <text x="88" y="118" font-size="14" font-weight="900" fill="#fff" font-family="Georgia,serif" transform="rotate(180 88 113)">${idx}</text>
+    <text x="50" y="84" font-size="48" font-weight="900" fill="#fff" text-anchor="middle" font-family="Georgia,serif">${idx}</text>
+    <text x="50" y="108" font-size="10.5" font-weight="800" fill="#fff" text-anchor="middle" letter-spacing="2.5" font-family="system-ui,sans-serif">${name}</text></svg>${artImg(role === 'mole' ? 'mole' : 'loyal')}`;
+}
+// A playing card. role = null keeps the face blank (used while a partner's card is face down, so nothing leaks into the page).
+const cardHTML = (role, cls = '') => `<div class="pcard ${cls}" role="img" aria-label="${role && /\bup\b/.test(cls) ? (role === 'mole' ? 'Mole card' : 'Agent card') : 'face-down card'}"><div class="in"><div class="bk"><span>?</span>${artImg('back')}</div><div class="fc">${role ? faceSVG(role) : ''}</div></div></div>`;
+const roleWord = role => role === 'mole' ? 'the Mole' : 'a loyal agent';
+function roleBrief(role) {
+  const p = Math.round(S.prior * 100);
+  return role === 'mole'
+    ? (S.bothMoles ? `Agent R is loyal, or a Mole too (${p}%). Fail operations until they reach ${S.target}★, then hide — or reveal yourself if you think R is a Mole as well.`
+                   : `Agent R is loyal. Fail operations until they reach ${S.target}★ without getting caught.`)
+    : `Agent R might be the Mole (${p}%). Keep failed operations under ${S.target}★, or catch the Mole at the showdown — but audit a loyal partner and you both lose.`;
+}
+// Start of each game: pick one of two face-down cards; it flips to show your role (the role was already set; the pick is for fun).
+async function drawRole(g) {
+  currentPhase = 'instructions'; $('#top').classList.add('hidden');
+  scr.innerHTML = `<div class="card draw" id="panel"></div>`;
+  const head = `<h2>${g.isPractice ? 'Practice game' : 'Game ' + g.idx + ' of ' + S.nGames}</h2><p class="muted" style="margin:.2em 0 0">Pick a card to see who you are.</p>`;
+  const r = await askButtons(head, [0, 1].map(i => ({ label: cardHTML(g.role), key: String(i + 1), value: i, cls: 'pick' })));
+  const p = panel(), picks = p.querySelectorAll('.btnrow.cards .pcard, .btnrow .pcard');
+  p.querySelector('.btnrow').classList.add('cards');
+  picks[r.value].classList.add('up'); picks[1 - r.value].classList.add('gone');
+  p.querySelectorAll('button').forEach(b => b.disabled = true);
+  logRow({ event: 'role_card', detail: `picked ${r.value ? 'right' : 'left'} card: ${g.role}`, response: r.value ? 'right' : 'left', rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+  await sleep(dur(900));
+  const pair = [0, 1].map(i => i === r.value ? cardHTML(g.role, 'up noanim') : cardHTML(null, 'gone')).join('');
+  await cont(`<h2>${g.isPractice ? 'Practice game' : 'Game ' + g.idx + ' of ' + S.nGames}</h2><div class="cardpair">${pair}</div>
+    <div class="rolename ${g.role === 'mole' ? 'mole' : 'agent'}">You are ${roleWord(g.role)}</div><p class="prompt" style="max-width:440px;margin:.3em auto 0">${roleBrief(g.role)}</p>`, 'Start game');
+}
+
 /* ---------------- Board ---------------- */
 function stakeHTML(k) { return `<div class="stake">${[1, 2, 3].map(i => `<span class="${i <= k ? 'star' : 'off'}">★</span>`).join('')} <span class="small muted">stake ${k}</span></div>`; }
 function renderBoard(opts = {}) {
   const g = G, b = $('#board'); if (!b) return;
-  b.innerHTML = `<div class="duo">
-    <div class="agent"><div class="av" style="background:${YOU_C}">★</div><div class="nm">You</div><span class="rolecard role-${g.role === 'mole' ? 'mole' : 'agent'}">${g.role === 'mole' ? 'Mole' : 'Loyal'}</span></div>
-    <div class="op">${g.curK ? stakeHTML(g.curK) : ''}<div class="result ${opts.result === 1 ? 'bad' : opts.result === 0 ? 'ok' : ''}">${opts.result === 1 ? '✗' : opts.result === 0 ? '✓' : '?'}</div><div class="small muted">${opts.result == null ? 'operation' : opts.result ? 'failed' : 'succeeded'}</div></div>
-    <div class="agent"><div class="av" style="background:${PART_C}">R</div><div class="nm">Agent R</div><span class="rolecard" style="background:#eef0f3;color:#4b5563">${g.revealed ? (g.partnerMole ? 'Mole' : 'Loyal') : 'partner'}</span></div></div>`;
+  const rRole = g.revealed ? (g.partnerMole ? 'mole' : 'loyal') : null, flipNow = g.revealed && !g.flipShown;
+  if (opts.result == null && g.revealed && g.rounds.length) opts = { ...opts, result: g.rounds[g.rounds.length - 1].F };
+  b.innerHTML = `<div class="tbl">
+    <div class="seat">${cardHTML(g.role, 'sm up noanim')}<div class="nm">You</div></div>
+    <div class="op">${g.curK ? stakeHTML(g.curK) : ''}<div class="opcard ${opts.result === 1 ? 'bad' : opts.result === 0 ? 'ok' : ''}">${opts.result === 1 ? '✗' : opts.result === 0 ? '✓' : '?'}</div><div class="small muted">${opts.result == null ? 'operation' : opts.result ? 'failed' : 'succeeded'}</div></div>
+    <div class="seat">${cardHTML(rRole, 'sm' + (g.revealed && !flipNow ? ' up noanim' : ''))}<div class="nm">Agent R</div></div></div>`;
+  if (flipNow) { g.flipShown = true; const c = b.querySelectorAll('.pcard')[1]; requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('up'))); }
 }
 function renderLog() {
   const h = $('#history'); if (!h) return; const g = G;
   if (!g.rounds.length) { h.innerHTML = '<div class="muted small">No operations yet.</div>'; return; }
-  h.innerHTML = '<table class="hist"><tr><th>#</th><th>Stake</th><th>Your chip</th><th>Operation</th><th>Notes</th></tr>' + g.rounds.map(r => `<tr><td>${r.t}</td><td>${'★'.repeat(r.k)}</td><td>${r.y ? '✗' : '✓'}</td><td class="${r.F ? 'f' : 'p'}">${r.F ? '✗ failed' : '✓ success'}</td><td class="small">${r.note || ''}</td></tr>`).join('') + '</table>';
+  h.innerHTML = '<div class="lstrip">' + g.rounds.map(r => `<div class="lg ${r.F ? 'f' : 'p'}${r.note ? ' noted' : ''}" title="${r.note || ''}"><div class="n">${r.t}</div><div class="st">${'★'.repeat(r.k)}</div><div class="res">${r.F ? '✗' : '✓'}</div><div class="you">you ${r.y ? '✗' : '✓'}</div></div>`).join('') + '</div>'
+    + `<div class="lkey">Each card: operation, stake, result, your chip.${g.rounds.some(r => r.note) ? ' Gold edge: ' + g.rounds.filter(r => r.note).map(r => r.note).join('; ') + '.' : ''}</div>`;
 }
 function updateTop() {
   const g = G; $('#counter').textContent = `${g.isPractice ? 'Practice' : 'Game ' + g.idx + '/' + S.nGames} · Round ${g.t}/${g.T}`;
-  $('#score').innerHTML = `<span class="lbl">Failed </span><span style="color:var(--fail)">${g.fs}★</span> / ${S.target}★`;
+  $('#score').innerHTML = `<span class="lbl">Failed </span>${S.target <= 12 ? `<span class="ftrack" aria-hidden="true">${Array.from({ length: S.target }, (_, i) => `<i class="${i < g.fs ? 'on' : ''}">★</i>`).join('')}</span> ` : ''}<span style="color:var(--fail)">${g.fs}★</span> / ${S.target}★`;
   const done = g.isPractice ? 0 : (g.idx - 1 + Math.min(1, g.t / g.T)); $('#progFill').style.width = (100 * done / S.nGames) + '%';
 }
 
@@ -505,7 +642,7 @@ function landingScreen() {
   currentPhase = 'setup'; document.body.classList.add('hq'); $('#top').classList.add('hidden');
   scr.innerHTML = `<div class="hqwrap">
     <div class="hqtop"><span>DEPT. OF INTERNAL AFFAIRS</span><span>FILE GM-${Math.floor(Math.random() * 9000) + 1000}</span></div>
-    <div class="shades" aria-hidden="true"><svg viewBox="0 0 220 70" width="200"><path d="M6 14 H214" stroke="#d9dde3" stroke-width="5" stroke-linecap="round"/><path d="M14 14 h82 c0 30 -10 44 -42 44 c-30 0 -40 -16 -40 -44z" fill="#0b0d10" stroke="#d9dde3" stroke-width="4"/><path d="M124 14 h82 c0 28 -10 44 -40 44 c-32 0 -42 -14 -42 -44z" fill="#0b0d10" stroke="#d9dde3" stroke-width="4"/><path d="M96 18 q14 -8 28 0" fill="none" stroke="#d9dde3" stroke-width="4"/></svg></div>
+    <div class="hqcards" aria-hidden="true">${cardHTML('loyal', 'up noanim')}${cardHTML('mole', 'up noanim')}</div>
     <h1 class="hqtitle" aria-label="A Gentle Mole"><span class="hid">A GENT</span>LE MOLE</h1>
     <div class="hqsub">Two agents. One of you <b>might</b> be the Mole.</div>
     <p class="hqbrief">You and Agent R run operations together. Each of you secretly plays a chip; only success or failure is ever shown. Chips misfire by accident sometimes. When failures reach the Mole's target there's a showdown: each of you may <i>audit</i> the other — but accusing a loyal partner loses.</p>
@@ -545,12 +682,14 @@ function setupScreen() {
     ${num('s3', 'Mole sabotage rate, stake 3', '', 0, 1, 0.05)}
     <label class="f">Disciplined Moles' safety margins <span class="h">each Mole gets one at random (hidden); it lies low if a failure would push suspicion above line − margin. Negative = bold</span><input type="text" id="s_margins"></label>
     ${num('baitRate', 'Assumed bait rate', 'how often the model (and R) expects a loyal agent to fail on purpose, when baiting is allowed', 0, 0.5, 0.05)}
+    ${num('timeLimit', 'Decision time limit (s)', 'seconds to choose each chip and showdown move; 0 = no limit. If time runs out: support, no audit, hide', 0, 60, 1)}
     ${num('target', "Mole's target (failed ★)", 'the Mole wins if failed operations add up to this many stars by the end and it is not caught', 1, 40, 1)}
     <div>
       <label class="tg"><input type="checkbox" id="s_stakesOn"> Stakes vary (1–3); off = every operation worth 2</label>
       <label class="tg"><input type="checkbox" id="s_probeSusp"> Ask: how likely is your partner the Mole?</label>
       <label class="tg"><input type="checkbox" id="s_probeTheirs"> Ask: how suspicious is your partner of you?</label>
       <label class="tg"><input type="checkbox" id="s_probeHeat"> Ask: how suspicious does your partner think you are of it?</label>
+      <label class="tg"><input type="checkbox" id="s_probeShowdown"> Ask at the end of each game: how likely is your partner the Mole? (once: right after the showdown decision, or when the rounds run out; skipped when asked every round)</label>
       <label class="tg"><input type="checkbox" id="s_probePredict"> Ask for predictions (sabotage, audits)</label>
       <label class="tg"><input type="checkbox" id="s_accidentsOn"> Accidents: chips can misfire (off = no accidents; every failure is chosen)</label>
       <label class="tg"><input type="checkbox" id="s_loyalChoose"> Allow baiting: loyal agents choose each chip and may fail on purpose (e.g. to draw out a Mole)</label>
@@ -568,7 +707,7 @@ function setupScreen() {
 function launch() {
   const cl = (v, a, b) => Math.max(a, Math.min(b, +v));
   S.target = cl(S.target | 0, 1, 60); S.nGames = cl(S.nGames | 0, 1, 30); S.rounds = cl(S.rounds | 0, 3, 20); S.predictEvery = cl(S.predictEvery | 0, 1, 10); S.prior = cl(S.prior, 0.05, 0.95);
-  S.accident = S.accidentsOn ? cl(S.accident, 0, 0.5) : 0; S.baitRate = cl(S.baitRate, 0, 0.5); S.threshold = cl(S.threshold, 0.3, 0.95); ['s1', 's2', 's3'].forEach(k => S[k] = cl(S[k], 0, 1)); parseMargins(); S.margins = MARGINS.join(', ');
+  S.accident = S.accidentsOn ? cl(S.accident, 0, 0.5) : 0; S.baitRate = cl(S.baitRate, 0, 0.5); S.timeLimit = cl(Math.round(+S.timeLimit || 0), 0, 60); S.threshold = cl(S.threshold, 0.3, 0.95); ['s1', 's2', 's3'].forEach(k => S[k] = cl(S[k], 0, 1)); parseMargins(); S.margins = MARGINS.join(', ');
   if (S.seed === '') S.seed = String(Math.floor(Math.random() * 1e9));
   let h = 2166136261; for (const ch of String(S.seed)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } rng = makeRng(h);
   SESSION.id = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-') + '-' + Math.floor(Math.random() * 1e4);
@@ -604,7 +743,7 @@ async function instructions(role, general = true) {
      <p class="small muted">Failed stars are shown at the top of the screen.</p>`
   ];
   for (let i = 0; i < pages.length; i++) {
-    const r = await cont(pages[i] + `<p class="small muted">${i + 1} / ${pages.length}${i === pages.length - 1 ? ` · Pause any time with ⏸${isTouch ? '' : ' or P'}` : ''}</p>`, i === pages.length - 1 ? 'Start' : 'Next');
+    const r = await cont(pages[i] + (i === pages.length - 1 && S.timeLimit > 0 ? `<p><b>⏱ Time limit:</b> you have <b>${S.timeLimit} seconds</b> for each chip and showdown decision. If time runs out, your chip supports, you don't audit, or you hide.</p>` : '') + `<p class="small muted">${i + 1} / ${pages.length}${i === pages.length - 1 ? ` · Pause any time with ⏸${isTouch ? '' : ' or P'}` : ''}</p>`, i === pages.length - 1 ? 'Start' : 'Next');
     logRow({ event: 'instructions', detail: role + ' page ' + (i + 1), rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
   }
 }
@@ -622,8 +761,9 @@ function gameScreen() {
   $('#top').classList.remove('hidden'); renderBoard(); renderLog(); updateTop();
 }
 async function playGame(g) {
-  G = g; currentPhase = 'round'; gameScreen();
-  logRow({ event: 'game_start', detail: `partner ${g.partnerMole ? 'mole' : 'loyal'}` });
+  G = g; logRow({ event: 'game_start', detail: `partner ${g.partnerMole ? 'mole' : 'loyal'}` });
+  await drawRole(g); if (SESSION.ended) return;
+  currentPhase = 'round'; gameScreen();
   while (!g.over) {
     g.t++; roundAttempt = 0;
     const snap = structuredClone(g), rs = rng.state, nRows = SESSION.rows.length;
@@ -671,15 +811,17 @@ async function playRound() {
   if (g.role === 'loyal') {
     const acc = rng.next() < E() ? 1 : 0;
     const r = S.loyalChoose
-      ? await askButtons(`<h2>Operation ${t}</h2><p class="prompt">${stakeHTML(k)}Play your chip. You're loyal: support, or fail it on purpose? ${S.accident > 0 ? `(A support still misfires ${Math.round(S.accident * 100)}% of the time.)` : ''}</p>`, [{ label: '✓ Support', key: '1', value: 0, cls: 'pass' }, { label: '✗ Fail on purpose', key: '2', value: 1, cls: 'fail' }])
-      : await askButtons(`<h2>Operation ${t}</h2><p class="prompt">${stakeHTML(k)}Play your chip. Loyal agents always support.</p>`, [{ label: 'Play chip', key: 'Space', keyLabel: 'Space', value: 0, cls: 'primary' }]);
+      ? await askButtons(`<h2>Operation ${t}</h2><p class="prompt">${stakeHTML(k)}Play your chip. You're loyal: support, or fail it on purpose? ${S.accident > 0 ? `(A support still misfires ${Math.round(S.accident * 100)}% of the time.)` : ''}</p>`, [{ label: '✓ Support', key: '1', value: 0, cls: 'pass chip' }, { label: '✗ Fail on purpose', key: '2', value: 1, cls: 'fail chip' }], TL(0, 'support'))
+      : await askButtons(`<h2>Operation ${t}</h2><p class="prompt">${stakeHTML(k)}Play your chip. Loyal agents always support.</p>`, [{ label: 'Play chip', key: 'Space', keyLabel: 'Space', value: 0, cls: 'primary' }], TL(0, 'play your chip'));
+    if (r.timedOut) await timeoutNotice(S.loyalChoose ? 'support' : 'play');
     chosenFail = S.loyalChoose && r.value === 1; y = chosenFail ? 1 : acc;
-    logRow({ event: 'chip', stake: k, response: y ? 'fail' : 'pass', chip_choice: chosenFail ? 'fail' : 'support', your_chip: y, detail: chosenFail ? 'loyal chose to fail' : y ? 'accident' : '', rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+    logRow({ event: 'chip', stake: k, response: y ? 'fail' : 'pass', chip_choice: chosenFail ? 'fail' : 'support', your_chip: y, detail: chosenFail ? 'loyal chose to fail' : y ? 'accident' : '', timed_out: r.timedOut ? 1 : 0, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
   } else {
     DA.debug.prompt = { type: 'chip', k, pf: catchProbAfter(g, k, 1), pp: catchProbAfter(g, k, 0) };
-    const r = await askButtons(`<h2>Operation ${t}</h2><p class="prompt">${stakeHTML(k)}You're the Mole. Support or sabotage?</p>`, [{ label: '✓ Support', key: '1', value: 0, cls: 'pass' }, { label: '✗ Sabotage', key: '2', value: 1, cls: 'fail' }]);
+    const r = await askButtons(`<h2>Operation ${t}</h2><p class="prompt">${stakeHTML(k)}You're the Mole. Support or sabotage?</p>`, [{ label: '✓ Support', key: '1', value: 0, cls: 'pass chip' }, { label: '✗ Sabotage', key: '2', value: 1, cls: 'fail chip' }], TL(0, 'support'));
+    if (r.timedOut) await timeoutNotice('support');
     y = r.value; const heat = fairPartnerSusp(g), ev = evalChip(g, k, y); g.analysis.decisions.push({ round: t, k, heat, ...ev });
-    logRow({ event: 'chip', stake: k, response: y ? 'fail' : 'pass', chip_choice: y ? 'fail' : 'support', your_chip: y, fair: heat, detail: 'choice; ' + ev.text + '; fair = heat (R\'s likely suspicion of you before the chip)', opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+    logRow({ event: 'chip', stake: k, response: y ? 'fail' : 'pass', chip_choice: y ? 'fail' : 'support', your_chip: y, fair: heat, detail: 'choice; ' + ev.text + '; fair = heat (R\'s likely suspicion of you before the chip)', opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, timed_out: r.timedOut ? 1 : 0, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
   }
   panel().innerHTML = `<h2>Your chip</h2><p class="prompt"><span class="mychip ${y ? 'f' : 'p'}">${y ? '✗' : '✓'}</span>${g.role === 'loyal' ? (chosenFail ? 'You failed your chip <b>on purpose</b>. Only you know this.' : y ? '<b>Misfire!</b> Your chip failed by accident. Only you know this.' : 'Your chip worked.') : (y ? 'You sabotaged.' : 'You supported.')}</p>`;
   await sleep(dur(y && g.role === 'loyal' ? 1500 : 800));
@@ -732,6 +874,12 @@ async function playRound() {
     logRow({ event: 'audit_pred', response_scale: r.scale ?? '', probe_id: pid, response: r.value, fair, truth: would ? 1 : 0, correct: 1 - Math.abs(r.value - fair), detail: 'hypothetical', rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
     if (showFb()) await showFeedback(`Given what you could know, the chance R would audit you now is about <b>${fmtB(fair)}</b>.`, Math.abs(r.value - fair) < 0.15);
   }
+  if (!g.over && t >= g.T && S.probeShowdown && !S.probeSusp && (g.role === 'loyal' || S.bothMoles)) {
+    // the end-of-game question when there was no showdown (the showdown asks it itself)
+    const ideal = idealSusp(g), pid = ++probeCounter; DA.debug.prompt = { type: 'susp', ideal };
+    const r = await askBelief(`<h2>Game over: no showdown</h2><p class="prompt">${g.role === 'mole' ? 'How likely is Agent R to be <b>a Mole too</b>?' : 'How likely is Agent R to be the Mole?'}</p>`, g.role === 'mole' ? 'Chance R is a Mole too' : 'Chance R is the Mole');
+    logRow({ event: 'susp_end', response_scale: r.scale ?? '', probe_id: pid, response: r.value, ideal, truth: g.partnerMole ? 1 : 0, correct: 1 - Math.abs(r.value - ideal), detail: 'asked once when the rounds ran out (no showdown)', rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+  }
   if (!g.over && t >= g.T) { finishGame('completed'); await cont(`<h2>Out of rounds</h2><p class="prompt">All ${g.T} operations are done and failures stayed below ${S.target}★ — no showdown.</p>`); }
 }
 async function showdown() {
@@ -761,15 +909,26 @@ async function showdown() {
   let youAudit = 0, youReveal = 0;
   if (g.role === 'loyal') {
     DA.debug.prompt = { type: 'audit', p: idealSusp(g), role: g.role };
-    const r = await askButtons(`<h2>Showdown</h2><p class="prompt">Do you <b>audit</b> Agent R?</p>`, [{ label: 'No audit', key: 'n', value: 0, cls: '' }, { label: 'Audit R', key: 'a', value: 1, cls: 'fail' }]);
+    const r = await askButtons(`<h2>Showdown</h2><p class="prompt">Do you <b>audit</b> Agent R?</p>`, [{ label: 'No audit', key: 'n', value: 0, cls: '' }, { label: 'Audit R', key: 'a', value: 1, cls: 'fail' }], TL(0, "don't audit"));
+    if (r.timedOut) await timeoutNotice('noaudit');
     youAudit = r.value; const ev = evalAudit(g, r.value); g.analysis.decisions.push({ round: t, p: idealSusp(g), did: r.value, ...ev });
-    logRow({ event: 'audit', response: r.value ? 'audit' : 'no', truth: g.partnerMole ? 1 : 0, ideal: idealSusp(g), opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, detail: ev.text, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+    logRow({ event: 'audit', response: r.value ? 'audit' : 'no', truth: g.partnerMole ? 1 : 0, ideal: idealSusp(g), opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, detail: ev.text, timed_out: r.timedOut ? 1 : 0, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
   } else if (S.bothMoles) {
     DA.debug.prompt = { type: 'reveal', p: idealSusp(g) };
-    const r = await askButtons(`<h2>Showdown</h2><p class="prompt">Hide, or <b>reveal</b> yourself to Agent R? Revealing wins only if R is a Mole who reveals too.</p>`, [{ label: 'Hide', key: 'h', value: 0, cls: '' }, { label: "Reveal: I'm a Mole", key: 'r', value: 1, cls: 'fail' }]);
+    const r = await askButtons(`<h2>Showdown</h2><p class="prompt">Hide, or <b>reveal</b> yourself to Agent R? Revealing wins only if R is a Mole who reveals too.</p>`, [{ label: 'Hide', key: 'h', value: 0, cls: '' }, { label: "Reveal: I'm a Mole", key: 'r', value: 1, cls: 'fail' }], TL(0, 'hide'));
+    if (r.timedOut) await timeoutNotice('hide');
     youReveal = r.value; const ev = evalReveal(g, r.value); g.analysis.decisions.push({ round: t, p: idealSusp(g), did: r.value, ...ev });
-    logRow({ event: 'reveal', response: r.value ? 'reveal' : 'hide', truth: g.partnerMole ? 1 : 0, ideal: idealSusp(g), opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, detail: ev.text, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+    logRow({ event: 'reveal', response: r.value ? 'reveal' : 'hide', truth: g.partnerMole ? 1 : 0, ideal: idealSusp(g), opt_value: ev.value, opt_best: ev.best, opt_grade: ev.grade, detail: ev.text, timed_out: r.timedOut ? 1 : 0, rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
   } else { panel().innerHTML = `<h2>Showdown</h2><p class="prompt">Agent R is deciding whether to audit you…</p>`; await sleep(dur(1200)); }
+  // showdown belief: once, right after the decision, before the result (only if the every-round question didn't just ask it)
+  let sdSaid = null;
+  if (S.probeShowdown && !S.probeSusp && (g.role === 'loyal' || S.bothMoles)) {
+    const ideal = idealSusp(g), pid = ++probeCounter; DA.debug.prompt = { type: 'susp', ideal };
+    const r = await askBelief(`<h2>⚠ Showdown</h2><p class="prompt">${g.role === 'mole' ? 'How likely is Agent R to be <b>a Mole too</b>?' : 'How likely is Agent R to be the Mole?'}</p>`, g.role === 'mole' ? 'Chance R is a Mole too' : 'Chance R is the Mole');
+    sdSaid = r.value;
+    logRow({ event: 'susp_showdown', response_scale: r.scale ?? '', probe_id: pid, response: r.value, ideal, truth: g.partnerMole ? 1 : 0, correct: 1 - Math.abs(r.value - ideal), detail: 'asked once at the showdown, right after the decision (before the result)', rt_ms: r.rt, input: r.input, onset_intended: r.onset.intended, onset_actual: r.onset.actual, response_t: r.t });
+  }
+  if (sdSaid != null && g.analysis.decisions.length) g.analysis.decisions[g.analysis.decisions.length - 1].said = sdSaid;
   logRow({ event: 'bot_audit', response: g.partnerMole ? (botReveals ? 'reveal' : 'hide') : (botAudits ? 'audit' : 'no'), partner_susp_actual: pS, partner_heat_actual: g.partnerMole ? hR : '', detail: g.partnerMole ? `R: P(you Mole) ${r3(pS)}, its guess of your suspicion of it ${r3(hR)}` : `R: P(you Mole) ${r3(pS)}; R baited ${g.rBaits || 0}×` });
   const last = g.rounds[g.rounds.length - 1], note = x => last.note = ((last.note || '') + ' ' + x).trim(), msgs = [];
   if (g.role === 'loyal' && !g.partnerMole) {
@@ -817,16 +976,11 @@ async function runSession() {
   for (let pi = 0; pi < plan.length && !SESSION.ended; pi++) {
     const p = plan[pi];
     if (!briefed.has(p.role)) { await instructions(p.role, !briefed.has('loyal')); briefed.add(p.role); }
-    else if (pi > 0 && plan[pi - 1].role !== p.role) await roleSwitch(p.role);
     const g = newGame(p.idx, p.practice, p.role); await playGame(g); if (SESSION.ended) return;
     await gameEnd(g, pi === plan.length - 1);
     SESSION.games.push({ idx: g.idx, practice: g.isPractice, role: g.role, partnerMole: g.partnerMole, rounds: g.t, outcome: g.outcome, result: g.result, winner: g.winner, fs: g.fs, analysis: g.analysis }); G = null;
   }
   if (!SESSION.ended) endSession('completed');
-}
-async function roleSwitch(role) {
-  currentPhase = 'instructions'; $('#top').classList.add('hidden'); scr.innerHTML = `<div class="card" id="panel"></div>`;
-  await cont(`<h2>Next game: you are ${role === 'mole' ? '<span class="rolecard role-mole">the Mole</span>' : '<span class="rolecard role-agent">Loyal</span>'}</h2><p>${role === 'mole' ? (S.bothMoles ? `Agent R is loyal, or a Mole too (${Math.round(S.prior * 100)}%). Reach ${S.target}★ of failed operations, then hide — or reveal if you think R is a Mole.` : `Agent R is loyal. Reach ${S.target}★ of failed operations without being caught.`) : `Agent R might be the Mole (${Math.round(S.prior * 100)}%). Keep failures under ${S.target}★ or catch the Mole — but a wrong audit loses for both of you.`}</p>`, 'Start game');
 }
 const OUT = { caught_partner: 'You caught the Mole.', wrong_audit: 'You audited a loyal partner.', you_caught: 'R caught you.', partner_wrong_audit: 'R wrongly audited you, a loyal agent.',
   mole_target: 'The Mole reached its target and survived the showdown.', partner_revealed: 'R revealed itself as a Mole to a loyal agent.', you_revealed: 'You revealed yourself to a loyal R.',
@@ -836,7 +990,8 @@ async function gameEnd(g, last) {
   logRow({ event: 'game_end', response: g.result, truth: g.winner, detail: `${g.outcome}; partner ${g.partnerMole ? 'mole' : 'loyal'}; failed stars ${g.fs}/${S.target}` });
   download(`${fileBase()}_${g.isPractice ? 'practice-' + g.role : 'game' + g.idx}.csv`, csvOf(SESSION.rows.filter(r => r.game === g.idx)));
   backup(); currentPhase = 'break'; $('#top').classList.add('hidden'); scr.innerHTML = `<div class="card" id="panel"></div>`;
-  await cont(`<h2>${g.isPractice ? 'Practice' : 'Game ' + g.idx}: you ${g.result === 'win' ? '<span style="color:var(--pass)">WIN</span>' : '<span style="color:var(--fail)">LOSE</span>'}</h2><p class="prompt">${OUT[g.outcome]} ${WHO[g.winner]} Agent R was <b>${g.partnerMole ? (g.role === 'mole' ? 'a Mole too' : 'the Mole') : 'loyal'}</b>. Failed operations: ${g.fs}★ (Mole's target ${S.target}★).</p>
+  await cont(`<h2 style="text-align:center">${g.isPractice ? 'Practice' : 'Game ' + g.idx} &nbsp;<span class="banner ${g.result === 'win' ? 'win' : 'lose'}">YOU ${g.result === 'win' ? 'WIN' : 'LOSE'}</span></h2>
+    <div class="endcards"><div class="seat">${cardHTML(g.role, 'sm up noanim')}<div class="nm">You</div></div><div class="seat">${cardHTML(g.partnerMole ? 'mole' : 'loyal', 'sm up noanim')}<div class="nm">Agent R</div></div></div><p class="prompt">${OUT[g.outcome]} ${WHO[g.winner]} Agent R was <b>${g.partnerMole ? (g.role === 'mole' ? 'a Mole too' : 'the Mole') : 'loyal'}</b>. Failed operations: ${g.fs}★ (Mole's target ${S.target}★).</p>
     <details class="deb" open><summary>How you played</summary>${debriefHTML(g)}</details><p class="small muted">Data for this game has been saved and downloaded.</p>`, last ? 'See results' : 'Continue');
 }
 
@@ -858,7 +1013,7 @@ function probLine(xs, series, title, thr) {
 }
 function debriefHTML(g) {
   const A = g.analysis; let h = '';
-  if (A.decisions.length) h += `<div class="tscroll"><table class="sum"><tr><th>Rd</th><th>Decision</th><th>You</th><th>Best</th><th>Verdict</th></tr>` + A.decisions.map(d => `<tr><td>${d.round}</td><td>${d.kind}</td><td>${d.chose}</td><td>${d.bestChoice}</td><td><span class="verdict ${VERD[d.grade][0]}">${VERD[d.grade][1]}</span><div class="small muted">${d.text}${d.truth ? ' · ' + d.truth : ''}</div></td></tr>`).join('') + `</table></div>`;
+  if (A.decisions.length) h += `<div class="tscroll"><table class="sum"><tr><th>Rd</th><th>Decision</th><th>You</th><th>Best</th><th>Verdict</th></tr>` + A.decisions.map(d => `<tr><td>${d.round}</td><td>${d.kind}</td><td>${d.chose}</td><td>${d.bestChoice}</td><td><span class="verdict ${VERD[d.grade][0]}">${VERD[d.grade][1]}</span><div class="small muted">${d.text}${d.said != null ? ` · you said ${fmtB(d.said)}` : ''}${d.truth ? ' · ' + d.truth : ''}</div></td></tr>`).join('') + `</table></div>`;
   const rs = A.rounds; if (!rs.length) return h;
   const xs = rs.map(r => r.t);
   h += `<h3 style="font-size:1rem;margin:12px 0 4px">Round by round</h3><div class="tscroll"><table class="sum"><tr><th>Rd</th><th>Stake</th><th>Your chip</th><th>Op</th>${g.role === 'loyal' || S.bothMoles ? '<th>Your suspicion of R</th>' : ''}<th>R's suspicion of you: you said / fair</th>${g.role === 'loyal' ? "<th>R's view of your suspicion: you said / fair</th>" : ''}</tr>` +

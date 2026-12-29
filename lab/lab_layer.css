@@ -1,0 +1,17 @@
+/* ---- lab layer ---- */
+#labnet{position:fixed;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;background:#1c2230e6;color:#e7eaee;border-radius:999px;padding:4px 12px;font:600 .75rem system-ui,sans-serif;display:flex;align-items:center;gap:6px}
+#labnet i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa3af;margin-right:4px}#labnet i.on{background:#3ecf73}
+#labnet b{color:#ff8a8a}
+.seats{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;margin:6px 0 14px}
+.seatbox{border:1px solid #39414c;border-radius:14px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;background:#0d1015}
+.seatbox .who{font:700 .8rem ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#c3cad3}
+.seatbox .qr{background:#fff;border-radius:8px;padding:6px;width:150px;height:150px}.seatbox .qr svg{width:100%;height:100%;display:block}
+.seatbox .url{font:600 .9rem ui-monospace,Menlo,monospace;color:#f1f3f6;word-break:break-all;text-align:center}
+.seatbox .st .ok{color:#3ecf73;font-weight:700}.seatbox .st .no{color:#9aa4b1}
+@media (max-width:560px){.seats{grid-template-columns:1fr}}
+.labwait{text-align:center;padding:8px 0}
+.labwait .big{font-size:2.6rem;line-height:1.2}
+.lab-hand #pauseBtn,.lab-hand #endBtn{display:none}
+.seats.one{grid-template-columns:1fr;max-width:300px;margin-left:auto;margin-right:auto}
+.seatbox .room{font:800 2.2rem/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#fff;margin:2px 0 4px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* phones enlarge text inside frames otherwise */
